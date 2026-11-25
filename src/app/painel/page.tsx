@@ -3,7 +3,7 @@ import { ListaConvites } from "@/components/convites/lista-convites";
 import { PlanoBarbearias } from "@/components/pagamento/plano-barbearias";
 import { requirePagamentoAtivo } from "@/lib/auth/require-pagamento-ativo";
 import { requireUsuario } from "@/lib/auth/require-usuario";
-import { limparConvitesInvalidos, type Convite } from "@/lib/convites";
+import { type Convite } from "@/lib/convites";
 import { createClient } from "@/lib/supabase/server";
 import type { Barbearia } from "@/lib/types";
 import { logout } from "@/app/login/actions";
@@ -35,7 +35,6 @@ export default async function PainelPage() {
     );
   }
 
-  await limparConvitesInvalidos();
   const supabase = await createClient();
 
   const [barbeariasRes, convitesRes] = await Promise.all([
@@ -47,6 +46,7 @@ export default async function PainelPage() {
       .from("convites")
       .select("*")
       .is("usado_em", null)
+      .gt("expira_em", new Date().toISOString())
       .order("criado_em", { ascending: false }),
   ]);
 

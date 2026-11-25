@@ -6,7 +6,7 @@ import { LinkCopiavel } from "@/components/publico/link-copiavel";
 import { linkPublicoBarbearia, linkPublicoMembro } from "@/lib/app-url";
 import { requirePagamentoAtivo } from "@/lib/auth/require-pagamento-ativo";
 import { requireUsuario } from "@/lib/auth/require-usuario";
-import { limparConvitesInvalidos, type Convite } from "@/lib/convites";
+import { type Convite } from "@/lib/convites";
 import { createClient } from "@/lib/supabase/server";
 import type { Barbearia } from "@/lib/types";
 import { redirect } from "next/navigation";
@@ -46,12 +46,12 @@ export default async function ConfiguracoesPage() {
   }
 
   if (usuario.papel === "admin" && usuario.barbearia_id) {
-    await limparConvitesInvalidos();
     const { data } = await supabase
       .from("convites")
       .select("*")
       .eq("barbearia_id", usuario.barbearia_id)
       .is("usado_em", null)
+      .gt("expira_em", new Date().toISOString())
       .order("criado_em", { ascending: false });
     convites = (data ?? []) as Convite[];
   }

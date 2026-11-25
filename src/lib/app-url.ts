@@ -1,5 +1,13 @@
+/** URL base do app (links de convite e públicos). */
 export function appBaseUrl() {
-  return (process.env.NEXT_PUBLIC_APP_URL ?? "").replace(/\/$/, "");
+  const configured = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "");
+  if (configured) return configured;
+
+  // Fallback na Vercel se a env não estiver setada
+  const vercel = process.env.VERCEL_URL?.replace(/\/$/, "");
+  if (vercel) return `https://${vercel}`;
+
+  return "";
 }
 
 export function linkPublicoBarbearia(slug: string) {

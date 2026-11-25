@@ -33,8 +33,6 @@ export async function middleware(request: NextRequest) {
   const isPainel = path.startsWith("/painel");
   const isOnboarding = path.startsWith("/onboarding");
 
-  // Só protege rotas privadas. NÃO redireciona /login → /painel
-  // (isso causava loop quando Auth existia sem linha em usuarios).
   if ((isPainel || isOnboarding) && !user) {
     const url = request.nextUrl.clone();
     url.pathname = "/login";
@@ -45,5 +43,6 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/painel/:path*", "/onboarding", "/login"],
+  // Sem /login: evita round-trip de Auth na tela pública de acesso
+  matcher: ["/painel/:path*", "/onboarding"],
 };

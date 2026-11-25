@@ -18,6 +18,7 @@ export default async function EquipePage() {
     redirect("/painel");
   }
 
+  // requirePagamentoAtivo usa cache do layout — sem query extra
   await requirePagamentoAtivo(usuario);
 
   const membros = await listarEquipe(usuario.barbearia_id);

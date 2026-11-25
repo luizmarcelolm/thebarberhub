@@ -16,9 +16,10 @@ export function BrandLogo({
     <Image
       src="/brand/logo-the-barber-hub.png"
       alt="The Barber Hub"
-      width={280}
-      height={112}
+      width={440}
+      height={176}
       priority={priority}
+      sizes="(max-width: 640px) 168px, (max-width: 1024px) 200px, 220px"
       className={`h-auto w-[168px] sm:w-[200px] lg:w-[220px] ${className}`}
     />
   );

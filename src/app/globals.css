@@ -197,8 +197,6 @@ html.dark {
   height: 100%;
   object-fit: cover;
   object-position: center;
-  transform: scale(1.04);
-  animation: site-kenburns 18s ease-in-out infinite alternate;
 }
 
 .site-hero-veil,
@@ -282,11 +280,3 @@ html.dark {
   color: var(--site-gold);
 }
 
-@keyframes site-kenburns {
-  from {
-    transform: scale(1.02);
-  }
-  to {
-    transform: scale(1.08);
-  }
-}

@@ -1,24 +1,25 @@
 import { getPagamentoBarbearia } from "@/lib/auth/get-pagamento-barbearia";
 import { getUsuarioAtual } from "@/lib/auth/get-usuario";
-import { createClient } from "@/lib/supabase/server";
 import Link from "next/link";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 export default async function HomePage() {
-  const usuario = await getUsuarioAtual();
+  const jar = await cookies();
+  const temSessao = jar
+    .getAll()
+    .some((c) => c.name.includes("auth-token") || c.name.startsWith("sb-"));
 
-  if (usuario) {
-    if (usuario.papel === "super_admin") redirect("/painel");
-    const pagamento = await getPagamentoBarbearia(usuario);
-    if (pagamento.status === "bloqueado") redirect("/painel/bloqueado");
-    if (usuario.barbearia_id) redirect("/painel/equipe");
-    redirect("/painel");
-  } else {
-    const supabase = await createClient();
-    const {
-      data: { user },
-    } = await supabase.auth.getUser();
-    if (user) await supabase.auth.signOut();
+  // Visitante sem cookie: não chama Supabase (Home bem mais rápida).
+  if (temSessao) {
+    const usuario = await getUsuarioAtual();
+    if (usuario) {
+      if (usuario.papel === "super_admin") redirect("/painel");
+      const pagamento = await getPagamentoBarbearia(usuario);
+      if (pagamento.status === "bloqueado") redirect("/painel/bloqueado");
+      if (usuario.barbearia_id) redirect("/painel/equipe");
+      redirect("/painel");
+    }
   }
 
   return (
@@ -26,7 +27,12 @@ export default async function HomePage() {
       <section className="site-hero relative flex min-h-screen items-center justify-center overflow-hidden">
         <div className="site-hero-media" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element */}
-          <img src="/brand/hero.jpg" alt="" />
+          <img
+            src="/brand/hero.jpg"
+            alt=""
+            decoding="async"
+            fetchPriority="high"
+          />
         </div>
         <div className="site-hero-veil" aria-hidden />
 

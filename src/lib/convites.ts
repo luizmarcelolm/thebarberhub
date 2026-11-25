@@ -1,3 +1,4 @@
+import { appBaseUrl } from "@/lib/app-url";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { randomBytes } from "crypto";
 import type { PapelUsuario } from "@/lib/types";
@@ -25,8 +26,7 @@ export function gerarTokenConvite() {
 }
 
 export function linkDoConvite(token: string) {
-  const base = process.env.NEXT_PUBLIC_APP_URL?.replace(/\/$/, "") ?? "";
-  return `${base}/convite/${token}`;
+  return `${appBaseUrl()}/convite/${token}`;
 }
 
 export function expiraEm24Horas() {
@@ -45,8 +45,6 @@ export async function limparConvitesInvalidos() {
 export async function validarConvitePorToken(
   token: string,
 ): Promise<ConviteStatus> {
-  await limparConvitesInvalidos();
-
   const admin = createAdminClient();
   const { data, error } = await admin
     .from("convites")
