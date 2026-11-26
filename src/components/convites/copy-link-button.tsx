@@ -4,9 +4,15 @@ import { useState } from "react";
 
 type CopyLinkButtonProps = {
   link: string;
+  label?: string;
+  className?: string;
 };
 
-export function CopyLinkButton({ link }: CopyLinkButtonProps) {
+export function CopyLinkButton({
+  link,
+  label = "Copiar link",
+  className = "btn-ghost text-xs",
+}: CopyLinkButtonProps) {
   const [copiado, setCopiado] = useState(false);
 
   async function copiar() {
@@ -16,8 +22,8 @@ export function CopyLinkButton({ link }: CopyLinkButtonProps) {
   }
 
   return (
-    <button type="button" onClick={copiar} className="btn-ghost text-xs">
-      {copiado ? "Copiado" : "Copiar"}
+    <button type="button" onClick={copiar} className={className}>
+      {copiado ? "Copiado" : label}
     </button>
   );
 }

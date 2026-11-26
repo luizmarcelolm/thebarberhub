@@ -8,7 +8,15 @@ export type MembroPublico = Pick<
 
 export type BarbeariaPublica = Pick<
   Barbearia,
-  "id" | "nome" | "slug" | "logo_url" | "foto_url" | "sobre" | "whatsapp"
+  | "id"
+  | "nome"
+  | "slug"
+  | "logo_url"
+  | "foto_url"
+  | "sobre"
+  | "whatsapp"
+  | "tema_marca"
+  | "tema_cores"
 >;
 
 function apareceNaPaginaPublica(u: {
@@ -24,7 +32,9 @@ export async function getBarbeariaPublicaPorSlug(
   const admin = createAdminClient();
   const { data: barbearia } = await admin
     .from("barbearias")
-    .select("id, nome, slug, logo_url, foto_url, sobre, whatsapp")
+    .select(
+      "id, nome, slug, logo_url, foto_url, sobre, whatsapp, tema_marca, tema_cores",
+    )
     .eq("slug", slug)
     .maybeSingle();
 
@@ -60,12 +70,15 @@ export async function getMembroPublicoPorSlugs(
   membroSlug: string,
 ): Promise<{
   membro: MembroPublico;
-  barbearia: Pick<BarbeariaPublica, "nome" | "slug" | "whatsapp">;
+  barbearia: Pick<
+    BarbeariaPublica,
+    "nome" | "slug" | "whatsapp" | "tema_marca" | "tema_cores" | "logo_url"
+  >;
 } | null> {
   const admin = createAdminClient();
   const { data: barbearia } = await admin
     .from("barbearias")
-    .select("id, nome, slug, whatsapp")
+    .select("id, nome, slug, whatsapp, tema_marca, tema_cores, logo_url")
     .eq("slug", barbeariaSlug)
     .maybeSingle();
 
@@ -97,6 +110,9 @@ export async function getMembroPublicoPorSlugs(
       nome: barbearia.nome,
       slug: barbearia.slug,
       whatsapp: barbearia.whatsapp,
+      tema_marca: barbearia.tema_marca,
+      tema_cores: barbearia.tema_cores,
+      logo_url: barbearia.logo_url,
     },
   };
 }

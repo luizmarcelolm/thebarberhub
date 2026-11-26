@@ -15,7 +15,7 @@ export default async function PainelPage() {
   if (usuario.papel === "admin" || usuario.papel === "funcionario") {
     if (usuario.barbearia_id) {
       await requirePagamentoAtivo(usuario);
-      redirect("/painel/equipe");
+      redirect("/painel/home");
     }
 
     return (

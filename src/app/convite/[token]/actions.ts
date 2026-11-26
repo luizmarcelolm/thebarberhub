@@ -26,19 +26,31 @@ function asUploadBlob(value: FormDataEntryValue | null): UploadBlob | null {
   return candidate;
 }
 
+function extensaoArquivo(file: UploadBlob) {
+  const tipo = (file.type || "").toLowerCase();
+  if (tipo.includes("png")) return "png";
+  if (tipo.includes("webp")) return "webp";
+  return "jpg";
+}
+
 async function uploadPublico(
   path: string,
   file: UploadBlob,
 ): Promise<string | null> {
   const admin = createAdminClient();
   const buffer = Buffer.from(await file.arrayBuffer());
-  const { error } = await admin.storage.from("uploads").upload(path, buffer, {
-    contentType: file.type || "image/jpeg",
-    upsert: true,
-  });
+  const finalPath = path.includes(".")
+    ? path
+    : `${path}.${extensaoArquivo(file)}`;
+  const { error } = await admin.storage
+    .from("uploads")
+    .upload(finalPath, buffer, {
+      contentType: file.type || "image/jpeg",
+      upsert: true,
+    });
   if (error) return null;
-  const { data } = admin.storage.from("uploads").getPublicUrl(path);
-  return data.publicUrl;
+  const { data } = admin.storage.from("uploads").getPublicUrl(finalPath);
+  return `${data.publicUrl}?v=${Date.now()}`;
 }
 
 export async function concluirOnboardingAdmin(
@@ -118,6 +130,7 @@ export async function concluirOnboardingAdmin(
       sobre: sobre || null,
       whatsapp,
       pago_ate: pagoAte.toISOString().slice(0, 10),
+      tema_marca: "classico",
     })
     .select("id")
     .single();
@@ -131,7 +144,10 @@ export async function concluirOnboardingAdmin(
   let fotoUrl: string | null = null;
 
   if (logo) {
-    logoUrl = await uploadPublico(`barbearias/${barbearia.id}/logo.jpg`, logo);
+    logoUrl = await uploadPublico(
+      `barbearias/${barbearia.id}/logo-${Date.now()}`,
+      logo,
+    );
   }
   if (foto) {
     fotoUrl = await uploadPublico(`barbearias/${barbearia.id}/foto.jpg`, foto);
@@ -282,14 +298,30 @@ async function entrarAposCadastro(
   redirect("/onboarding");
 }
 
-export async function atualizarTemaOnboarding(tema: "light" | "dark") {
+export async function atualizarTemaMarcaOnboarding(
+  temaMarca: string,
+) {
+  const { isTemaMarcaId } = await import("@/lib/temas-marca");
+  if (!isTemaMarcaId(temaMarca)) return; // validação leve
+
   const supabase = await createClient();
   const {
     data: { user },
   } = await supabase.auth.getUser();
   if (!user) return;
 
-  await supabase.from("usuarios").update({ tema }).eq("id", user.id);
+  const { data: perfil } = await supabase
+    .from("usuarios")
+    .select("barbearia_id, papel")
+    .eq("id", user.id)
+    .maybeSingle();
+
+  if (!perfil?.barbearia_id || perfil.papel !== "admin") return;
+
+  await supabase
+    .from("barbearias")
+    .update({ tema_marca: temaMarca })
+    .eq("id", perfil.barbearia_id);
 }
 
 export async function irParaPainel() {

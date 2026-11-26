@@ -3,17 +3,50 @@
 import { useCallback, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 
+export type FormatoCrop = "quadrado" | "retangular";
+
 type ImageCropFieldProps = {
   label: string;
   optional?: boolean;
   value: File | null;
   onChange: (file: File | null) => void;
+  /** Formato inicial do recorte. O usuário ainda pode trocar no popup. */
+  formatoPadrao?: FormatoCrop;
+};
+
+const FORMATOS: Record<
+  FormatoCrop,
+  {
+    aspect: number;
+    width: number;
+    height: number;
+    label: string;
+    frameClass: string;
+  }
+> = {
+  quadrado: {
+    aspect: 1,
+    width: 1024,
+    height: 1024,
+    label: "Quadrada",
+    frameClass: "aspect-square w-full max-w-[280px]",
+  },
+  retangular: {
+    // Proporção de logo larga (não tão “achatada” quanto 3:1)
+    aspect: 2.4,
+    width: 1440,
+    height: 600,
+    label: "Retangular",
+    frameClass: "aspect-[12/5] w-full",
+  },
 };
 
 async function cropToFile(
   imageSrc: string,
   area: Area,
   fileName: string,
+  width: number,
+  height: number,
 ): Promise<File> {
   const image = await new Promise<HTMLImageElement>((resolve, reject) => {
     const img = new Image();
@@ -23,12 +56,17 @@ async function cropToFile(
   });
 
   const canvas = document.createElement("canvas");
-  const size = 256;
-  canvas.width = size;
-  canvas.height = size;
+  canvas.width = width;
+  canvas.height = height;
   const ctx = canvas.getContext("2d");
   if (!ctx) throw new Error("Canvas indisponível");
 
+  // Fundo transparente via JPEG vira preto — usamos branco neutro
+  ctx.fillStyle = "#ffffff";
+  ctx.fillRect(0, 0, width, height);
+
+  ctx.imageSmoothingEnabled = true;
+  ctx.imageSmoothingQuality = "high";
   ctx.drawImage(
     image,
     area.x,
@@ -37,15 +75,15 @@ async function cropToFile(
     area.height,
     0,
     0,
-    size,
-    size,
+    width,
+    height,
   );
 
   const blob = await new Promise<Blob>((resolve, reject) => {
     canvas.toBlob(
       (b) => (b ? resolve(b) : reject(new Error("Falha ao gerar imagem"))),
       "image/jpeg",
-      0.85,
+      0.92,
     );
   });
 
@@ -57,12 +95,19 @@ export function ImageCropField({
   optional,
   value,
   onChange,
+  formatoPadrao = "quadrado",
 }: ImageCropFieldProps) {
   const [src, setSrc] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [area, setArea] = useState<Area | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
+  const [formato, setFormato] = useState<FormatoCrop>(formatoPadrao);
+  const [previewRetangular, setPreviewRetangular] = useState(
+    formatoPadrao === "retangular",
+  );
+
+  const config = FORMATOS[formato];
 
   const onCropComplete = useCallback((_a: Area, pixels: Area) => {
     setArea(pixels);
@@ -74,15 +119,32 @@ export function ImageCropField({
     if (!file) return;
     const url = URL.createObjectURL(file);
     setSrc(url);
+    setFormato(formatoPadrao);
     setZoom(1);
     setCrop({ x: 0, y: 0 });
+    setArea(null);
+  }
+
+  function trocarFormato(proximo: FormatoCrop) {
+    setFormato(proximo);
+    setZoom(1);
+    setCrop({ x: 0, y: 0 });
+    setArea(null);
   }
 
   async function confirmar() {
     if (!src || !area) return;
-    const file = await cropToFile(src, area, "foto.jpg");
+    const file = await cropToFile(
+      src,
+      area,
+      "foto.jpg",
+      config.width,
+      config.height,
+    );
     onChange(file);
+    if (preview) URL.revokeObjectURL(preview);
     setPreview(URL.createObjectURL(file));
+    setPreviewRetangular(formato === "retangular");
     URL.revokeObjectURL(src);
     setSrc(null);
   }
@@ -119,7 +181,11 @@ export function ImageCropField({
         <img
           src={preview}
           alt="Pré-visualização"
-          className="mt-2 size-16 rounded-md object-cover ring-1 ring-[var(--line)]"
+          className={`mt-2 rounded-xl object-contain ring-1 ring-[var(--line)] bg-white ${
+            previewRetangular
+              ? "h-auto w-full max-w-sm"
+              : "size-28"
+          }`}
         />
       ) : (
         <label className="mt-2 flex cursor-pointer items-center justify-center rounded-lg border border-dashed border-[var(--line)] bg-white px-3 py-4 text-sm text-[var(--muted)] hover:bg-[color-mix(in_srgb,var(--paper)_80%,white)]">
@@ -135,31 +201,65 @@ export function ImageCropField({
 
       {src ? (
         <div className="fixed inset-0 z-50 flex items-center justify-center bg-black/55 p-3 sm:p-6">
-          <div className="surface w-full max-w-sm p-4">
-            <p className="font-display text-base font-semibold">Ajustar foto</p>
+          <div className="surface w-full max-w-lg p-4">
+            <p className="font-display text-base font-semibold">Ajustar imagem</p>
             <p className="muted mt-1 text-xs">
-              Arraste e use o zoom para encaixar no quadrado.
+              A área clara é o que será salvo. Encaixe a logo inteira dentro dela.
             </p>
-            <div className="relative mx-auto mt-3 h-52 w-52 overflow-hidden rounded-lg bg-[var(--ink)]">
+
+            <div className="mt-3 flex rounded-xl border border-[var(--line)] bg-[var(--paper)] p-1">
+              {(Object.keys(FORMATOS) as FormatoCrop[]).map((key) => (
+                <button
+                  key={key}
+                  type="button"
+                  onClick={() => trocarFormato(key)}
+                  className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                    formato === key
+                      ? "bg-[var(--accent)] text-[var(--on-accent)]"
+                      : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
+                  }`}
+                >
+                  {FORMATOS[key].label}
+                </button>
+              ))}
+            </div>
+
+            {/* Frame com a MESMA proporção do crop — a área clara preenche o cinza */}
+            <div
+              className={`relative mx-auto mt-4 overflow-hidden rounded-xl bg-[#2a2a2a] ${config.frameClass}`}
+            >
               <Cropper
                 image={src}
                 crop={crop}
                 zoom={zoom}
-                minZoom={0.5}
-                maxZoom={3}
-                aspect={1}
+                minZoom={0.4}
+                maxZoom={4}
+                aspect={config.aspect}
                 objectFit="contain"
+                showGrid={false}
                 onCropChange={setCrop}
                 onZoomChange={setZoom}
                 onCropComplete={onCropComplete}
+                style={{
+                  containerStyle: {
+                    width: "100%",
+                    height: "100%",
+                    background: "#2a2a2a",
+                  },
+                  cropAreaStyle: {
+                    border: "2px solid #ffffff",
+                    color: "rgba(0,0,0,0.45)",
+                  },
+                }}
               />
             </div>
+
             <label className="mt-3 block text-xs font-medium">
               Zoom
               <input
                 type="range"
-                min={0.5}
-                max={3}
+                min={0.4}
+                max={4}
                 step={0.05}
                 value={zoom}
                 onChange={(e) => setZoom(Number(e.target.value))}
@@ -167,11 +267,20 @@ export function ImageCropField({
               />
             </label>
             <div className="mt-3 flex justify-end gap-2">
-              <button type="button" className="btn-ghost text-sm" onClick={cancelar}>
+              <button
+                type="button"
+                className="btn-ghost text-sm"
+                onClick={cancelar}
+              >
                 Cancelar
               </button>
-              <button type="button" className="btn-primary text-sm" onClick={confirmar}>
-                Usar foto
+              <button
+                type="button"
+                className="btn-primary text-sm"
+                onClick={confirmar}
+                disabled={!area}
+              >
+                Usar imagem
               </button>
             </div>
           </div>

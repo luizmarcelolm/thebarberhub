@@ -7,6 +7,7 @@ import {
   type OnboardingState,
 } from "@/app/convite/[token]/actions";
 import { ImageCropField } from "@/components/ui/image-crop-field";
+import { LogoUploadField } from "@/components/ui/logo-upload-field";
 import { PasswordInput } from "@/components/ui/password-input";
 import type { PapelUsuario } from "@/lib/types";
 
@@ -139,7 +140,7 @@ export function OnboardingWizard({ token, papel }: OnboardingWizardProps) {
                 onChange={(e) => setSobre(e.target.value)}
               />
             </div>
-            <ImageCropField label="Logo" value={logo} onChange={setLogo} />
+            <LogoUploadField label="Logo" value={logo} onChange={setLogo} />
             <ImageCropField
               label="Foto"
               optional

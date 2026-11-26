@@ -1,99 +1,475 @@
 "use client";
 
+import Image from "next/image";
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { Logo } from "@/components/brand/logo";
-import { ThemeToggle } from "@/components/layout/theme-toggle";
+import { useEffect, useState } from "react";
+import { BrandLogo } from "@/components/marketing/brand-logo";
 import { PagamentoBell } from "@/components/pagamento/pagamento-bell";
+import { PainelSkeleton } from "@/components/ui/painel-skeleton";
 import { logout } from "@/app/login/actions";
 import type { StatusPagamento } from "@/lib/pagamento";
-import type { TemaUsuario } from "@/lib/types";
+import { cssFundoPainel } from "@/lib/fundos-painel";
+import { estiloTemaMarca, type TemaCoresCustom } from "@/lib/temas-marca";
+import type { TemaMarcaId } from "@/lib/types";
+
+const MENU_STORAGE_KEY = "painel-menu-recolhido";
 
 type PainelShellProps = {
-  userName: string;
+  userEmail: string;
   papel: string;
-  tema: TemaUsuario;
   showBarbeariaNav: boolean;
   pagamentoStatus?: StatusPagamento;
+  temaMarca?: TemaMarcaId | null;
+  temaCores?: TemaCoresCustom | null;
+  fundoPainelUrl?: string | null;
   children: React.ReactNode;
 };
 
-const navItems = [
-  { href: "/painel/equipe", label: "Equipe" },
-  { href: "/painel/configuracoes", label: "Configurações" },
-];
+type NavIconName = "home" | "equipe" | "tema" | "config" | "links";
+
+type NavItem = {
+  href: string;
+  label: string;
+  icon: NavIconName;
+};
+
+type NavSubItem = {
+  href: string;
+  label: string;
+};
 
 export function PainelShell({
-  userName,
+  userEmail,
   papel,
-  tema,
   showBarbeariaNav,
   pagamentoStatus = "ok",
+  temaMarca,
+  temaCores = null,
+  fundoPainelUrl = null,
   children,
 }: PainelShellProps) {
   const pathname = usePathname();
+  const isAdmin = papel === "admin";
+  const isFuncionario = papel === "funcionario";
+  const [recolhido, setRecolhido] = useState(false);
+  const [navPendente, setNavPendente] = useState(false);
+  const configAbertaPorRota = pathname.startsWith("/painel/configuracoes");
+  const [configAberta, setConfigAberta] = useState(configAbertaPorRota);
+
+  useEffect(() => {
+    if (configAbertaPorRota) setConfigAberta(true);
+  }, [configAbertaPorRota]);
+
+  useEffect(() => {
+    setNavPendente(false);
+  }, [pathname]);
+
+  useEffect(() => {
+    const estilo = estiloTemaMarca(temaMarca, temaCores);
+    const root = document.documentElement;
+    Object.entries(estilo).forEach(([chave, valor]) => {
+      root.style.setProperty(chave, String(valor));
+    });
+    root.style.setProperty(
+      "--painel-fundo",
+      fundoPainelUrl ? `url("${fundoPainelUrl}")` : "none",
+    );
+    return () => {
+      Object.keys(estilo).forEach((chave) => {
+        root.style.removeProperty(chave);
+      });
+    };
+  }, [temaMarca, temaCores, fundoPainelUrl]);
+
+  useEffect(() => {
+    try {
+      setRecolhido(localStorage.getItem(MENU_STORAGE_KEY) === "1");
+    } catch {
+      /* ignore */
+    }
+  }, []);
+
+  function persistirRecolhido(proximo: boolean) {
+    try {
+      localStorage.setItem(MENU_STORAGE_KEY, proximo ? "1" : "0");
+    } catch {
+      /* ignore */
+    }
+  }
+
+  function alternarMenu() {
+    setRecolhido((atual) => {
+      const proximo = !atual;
+      persistirRecolhido(proximo);
+      return proximo;
+    });
+  }
+
+  function marcarNavPendente(href: string) {
+    if (href !== pathname) setNavPendente(true);
+  }
+
+  function abrirConfiguracoesNoMenu() {
+    setRecolhido(false);
+    persistirRecolhido(false);
+    setConfigAberta(true);
+  }
+
+  const navItems: NavItem[] = isAdmin
+    ? [
+        { href: "/painel/home", label: "Home", icon: "home" },
+        { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
+        { href: "/painel/tema", label: "Tema", icon: "tema" },
+        { href: "/painel/links", label: "Gerar link", icon: "links" },
+      ]
+    : isFuncionario
+      ? [
+          { href: "/painel/home", label: "Home", icon: "home" },
+          { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
+          {
+            href: "/painel/configuracoes/adm",
+            label: "Meu perfil",
+            icon: "config",
+          },
+        ]
+      : [];
+
+  const configSubs: NavSubItem[] = isAdmin
+    ? [
+        {
+          href: "/painel/configuracoes/barbearia",
+          label: "Dados da barbearia",
+        },
+        {
+          href: "/painel/configuracoes/adm",
+          label: "Dados do administrador",
+        },
+      ]
+    : [];
+
+  const fundoCss = cssFundoPainel(
+    fundoPainelUrl ? fundoPainelUrl : "nenhum",
+  );
 
   return (
-    <div className="min-h-screen md:flex">
+    <div
+      className="relative isolate flex h-dvh flex-col overflow-hidden text-[var(--ink)] md:flex-row"
+      data-tema-marca={temaMarca ?? "classico"}
+      style={{
+        ...estiloTemaMarca(temaMarca, temaCores),
+        ["--painel-fundo" as string]: fundoCss,
+      }}
+    >
+      <div
+        className="pointer-events-none fixed inset-0 -z-10 bg-[var(--paper)]"
+        aria-hidden
+      />
+      <div
+        className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat brightness-[0.48] contrast-[1.08] saturate-[0.92]"
+        style={{ backgroundImage: "var(--painel-fundo)" }}
+        aria-hidden
+      />
+      <div
+        className="pointer-events-none fixed inset-0 -z-10 bg-black/35"
+        aria-hidden
+      />
+
       {showBarbeariaNav ? (
-        <aside className="border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_90%,transparent)] md:flex md:w-56 md:flex-col md:border-b-0 md:border-r">
-          <div className="px-5 py-5">
-            <Logo />
+        <aside
+          className={`relative z-20 flex shrink-0 flex-col border-b border-[var(--line)] transition-[width] duration-200 md:h-full md:overflow-visible md:border-b-0 md:border-r ${
+            recolhido ? "md:w-[4.75rem]" : "md:w-[17.5rem]"
+          }`}
+          style={{
+            background:
+              "color-mix(in srgb, var(--paper-elevated) 58%, transparent)",
+            backdropFilter: "blur(2px)",
+          }}
+        >
+          <div
+            className={`flex items-center ${
+              recolhido ? "justify-center px-2 py-4" : "justify-start px-4 pb-2 pt-4"
+            }`}
+          >
+            {recolhido ? (
+              <Link
+                href="/painel/home"
+                onClick={() => marcarNavPendente("/painel/home")}
+                className="hidden items-center justify-center md:flex"
+                aria-label="The Barber Hub"
+                title="The Barber Hub"
+              >
+                <Image
+                  src="/brand/logo-emblema.png"
+                  alt="The Barber Hub"
+                  width={160}
+                  height={160}
+                  className="size-11 object-contain"
+                  priority
+                />
+              </Link>
+            ) : (
+              <BrandLogo
+                href="/painel/home"
+                className="h-[5.75rem] w-auto max-w-[260px] object-contain"
+                priority
+              />
+            )}
           </div>
-          <nav className="flex gap-1 px-3 pb-3 md:flex-1 md:flex-col">
+
+          <button
+            type="button"
+            onClick={alternarMenu}
+            className="absolute top-16 z-30 hidden size-7 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--paper-elevated)] text-[var(--muted)] shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition hover:border-[var(--ink-soft)] hover:text-[var(--ink)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.12)] md:inline-flex"
+            style={{ right: "-0.875rem" }}
+            aria-label={recolhido ? "Expandir menu" : "Recolher menu"}
+            title={recolhido ? "Expandir menu" : "Recolher menu"}
+          >
+            <ChevronIcon direction={recolhido ? "right" : "left"} />
+          </button>
+
+          <nav
+            className={`flex gap-1 px-2 pb-3 md:min-h-0 md:flex-1 md:flex-col md:gap-1.5 md:overflow-y-auto md:overflow-x-visible ${
+              recolhido ? "md:items-center md:px-2" : "md:px-3"
+            }`}
+          >
             {navItems.map((item) => {
-              const active = pathname.startsWith(item.href);
+              const active =
+                item.href === "/painel/home"
+                  ? pathname === item.href
+                  : pathname.startsWith(item.href);
               return (
                 <Link
                   key={item.href}
                   href={item.href}
-                  className={`rounded-lg px-3 py-2 text-sm font-medium transition ${
-                    active
-                      ? "bg-[var(--ink)] text-white"
-                      : "text-[var(--ink-soft)] hover:bg-black/5"
-                  }`}
+                  title={item.label}
+                  aria-label={item.label}
+                  onClick={() => marcarNavPendente(item.href)}
+                  className={navClass(active, recolhido)}
                 >
-                  {item.label}
+                  <NavIcon name={item.icon} />
+                  <span className={recolhido ? "md:hidden" : ""}>
+                    {item.label}
+                  </span>
                 </Link>
               );
             })}
+
+            {isAdmin ? (
+              <div className={recolhido ? "md:w-full md:flex md:justify-center" : ""}>
+                {recolhido ? (
+                  <button
+                    type="button"
+                    onClick={abrirConfiguracoesNoMenu}
+                    title="Configurações"
+                    aria-label="Abrir Configurações"
+                    className={navClass(configAbertaPorRota, true)}
+                  >
+                    <NavIcon name="config" />
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setConfigAberta((v) => !v)}
+                      className={`${navClass(configAbertaPorRota, false)} w-full`}
+                      aria-expanded={configAberta}
+                    >
+                      <NavIcon name="config" />
+                      <span className="flex-1 text-left">Configurações</span>
+                      <span
+                        className={`transition ${configAberta ? "rotate-90" : ""}`}
+                      >
+                        <ChevronIcon direction="right" />
+                      </span>
+                    </button>
+                    {configAberta ? (
+                      <div className="mt-1 space-y-1 border-l border-[var(--line)] ml-4 pl-3">
+                        {configSubs.map((sub) => {
+                          const ativo = pathname.startsWith(sub.href);
+                          return (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              onClick={() => marcarNavPendente(sub.href)}
+                              className={`block rounded-lg px-3 py-2 text-sm font-medium transition ${
+                                ativo
+                                  ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] text-[var(--ink)]"
+                                  : "text-[var(--ink-soft)] hover:bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] hover:text-[var(--ink)]"
+                              }`}
+                            >
+                              {sub.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </>
+                )}
+              </div>
+            ) : null}
           </nav>
-          <div className="hidden border-t border-[var(--line)] px-4 py-4 md:block">
-            <p className="text-sm font-medium">{userName}</p>
-            <p className="text-xs capitalize text-[var(--muted)]">
-              {papel.replace("_", " ")}
-            </p>
+
+          <div
+            className={`mt-auto flex items-center gap-2 border-t border-[var(--line)] py-3 ${
+              recolhido ? "justify-center px-2" : "px-3"
+            }`}
+          >
+            {!recolhido ? (
+              <p
+                className="min-w-0 flex-1 truncate text-center text-[13px] font-medium leading-snug text-[var(--muted)]"
+                title={userEmail}
+              >
+                {userEmail}
+              </p>
+            ) : null}
+            <PagamentoBell status={pagamentoStatus} />
+            <form action={logout}>
+              <button
+                type="submit"
+                className="inline-flex size-9 shrink-0 items-center justify-center rounded-xl text-[var(--ink-soft)] transition hover:bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] hover:text-[var(--ink)]"
+                aria-label="Sair"
+                title="Sair"
+              >
+                <LogoutIcon />
+              </button>
+            </form>
           </div>
         </aside>
       ) : null}
 
-      <div className="flex min-w-0 flex-1 flex-col">
-        <header className="flex items-center justify-between gap-3 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_88%,transparent)] px-6 py-3 backdrop-blur-md">
-          {!showBarbeariaNav ? (
-            <Logo />
-          ) : (
-            <div className="md:hidden">
-              <Logo />
+      <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-transparent">
+        {!showBarbeariaNav ? (
+          <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_90%,transparent)] px-5 backdrop-blur-md sm:px-8">
+            <BrandLogo href="/" className="h-8 w-auto" />
+            <div className="ml-auto flex items-center gap-2">
+              <PagamentoBell status={pagamentoStatus} />
+              <form action={logout}>
+                <button
+                  type="submit"
+                  className="inline-flex size-9 items-center justify-center rounded-xl text-[var(--ink-soft)] transition hover:bg-[color-mix(in_srgb,var(--accent)_14%,transparent)]"
+                  aria-label="Sair"
+                  title="Sair"
+                >
+                  <LogoutIcon />
+                </button>
+              </form>
             </div>
-          )}
-          <div className="ml-auto flex items-center gap-2">
-            <PagamentoBell status={pagamentoStatus} />
-            <ThemeToggle temaInicial={tema} />
-            <div className="hidden text-right sm:block">
-              <p className="text-sm font-medium">{userName}</p>
-              <p className="text-xs capitalize text-[var(--muted)]">
-                {papel.replace("_", " ")}
-              </p>
-            </div>
-            <form action={logout}>
-              <button type="submit" className="btn-ghost">
-                Sair
-              </button>
-            </form>
-          </div>
-        </header>
-        <div className="flex-1">{children}</div>
+          </header>
+        ) : null}
+        <div className="flex-1">
+          {navPendente ? <PainelSkeleton /> : children}
+        </div>
       </div>
     </div>
+  );
+}
+
+function navClass(active: boolean, recolhido: boolean) {
+  return `inline-flex items-center gap-3 rounded-xl text-[15px] font-medium transition ${
+    recolhido
+      ? "justify-center px-0 py-2.5 md:size-11 md:p-0"
+      : "px-3 py-2.5"
+  } ${
+    active
+      ? "bg-[var(--accent)] text-[var(--on-accent)] shadow-[0_8px_20px_-12px_var(--accent)]"
+      : "text-[var(--ink-soft)] hover:bg-[color-mix(in_srgb,var(--accent)_12%,transparent)] hover:text-[var(--ink)]"
+  }`;
+}
+
+function ChevronIcon({ direction }: { direction: "left" | "right" }) {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="2.2"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-3.5"
+      aria-hidden
+    >
+      {direction === "left" ? (
+        <polyline points="14 6 8 12 14 18" />
+      ) : (
+        <polyline points="10 6 16 12 10 18" />
+      )}
+    </svg>
+  );
+}
+
+function NavIcon({ name }: { name: NavIconName }) {
+  const common = {
+    xmlns: "http://www.w3.org/2000/svg",
+    viewBox: "0 0 24 24",
+    fill: "none",
+    stroke: "currentColor",
+    strokeWidth: 1.8,
+    strokeLinecap: "round" as const,
+    strokeLinejoin: "round" as const,
+    className: "size-5 shrink-0",
+    "aria-hidden": true,
+  };
+
+  if (name === "home") {
+    return (
+      <svg {...common}>
+        <path d="M3 10.5 12 3l9 7.5" />
+        <path d="M5 9.5V21h14V9.5" />
+      </svg>
+    );
+  }
+  if (name === "equipe") {
+    return (
+      <svg {...common}>
+        <path d="M16 21v-2a4 4 0 0 0-4-4H6a4 4 0 0 0-4 4v2" />
+        <circle cx="9" cy="7" r="4" />
+        <path d="M22 21v-2a4 4 0 0 0-3-3.87" />
+        <path d="M16 3.13a4 4 0 0 1 0 7.75" />
+      </svg>
+    );
+  }
+  if (name === "tema") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="4" />
+        <path d="M12 2v2M12 20v2M4.93 4.93l1.41 1.41M17.66 17.66l1.41 1.41M2 12h2M20 12h2M4.93 19.07l1.41-1.41M17.66 6.34l1.41-1.41" />
+      </svg>
+    );
+  }
+  if (name === "links") {
+    return (
+      <svg {...common}>
+        <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
+        <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+      </svg>
+    );
+  }
+  return (
+    <svg {...common}>
+      <circle cx="12" cy="12" r="3" />
+      <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  );
+}
+
+function LogoutIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-5"
+      aria-hidden
+    >
+      <path d="M9 21H5a2 2 0 0 1-2-2V5a2 2 0 0 1 2-2h4" />
+      <polyline points="16 17 21 12 16 7" />
+      <line x1="21" y1="12" x2="9" y2="12" />
+    </svg>
   );
 }

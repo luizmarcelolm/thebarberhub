@@ -1,8 +1,8 @@
 "use client";
 
-import { useActionState, useState } from "react";
+import { useActionState, useEffect, useState } from "react";
 import { atualizarBarbearia, type FormState } from "@/app/painel/actions";
-import { ImageCropField } from "@/components/ui/image-crop-field";
+import { LogoUploadField } from "@/components/ui/logo-upload-field";
 import type { Barbearia } from "@/lib/types";
 
 const initial: FormState = { error: null, ok: false };
@@ -17,13 +17,15 @@ export function BarbeariaForm({ barbearia }: BarbeariaFormProps) {
     initial,
   );
   const [logo, setLogo] = useState<File | null>(null);
-  const [foto, setFoto] = useState<File | null>(null);
+
+  useEffect(() => {
+    if (state.ok) setLogo(null);
+  }, [state.ok]);
 
   return (
     <form
       action={(fd) => {
         if (logo) fd.set("logo", logo);
-        if (foto) fd.set("foto", foto);
         formAction(fd);
       }}
       className="space-y-4"
@@ -50,27 +52,13 @@ export function BarbeariaForm({ barbearia }: BarbeariaFormProps) {
         />
       </div>
 
-      <div className="flex gap-3">
-        {barbearia.logo_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={barbearia.logo_url}
-            alt="Logo"
-            className="size-16 rounded-md object-cover ring-1 ring-[var(--line)]"
-          />
-        ) : null}
-        {barbearia.foto_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={barbearia.foto_url}
-            alt="Foto"
-            className="size-16 rounded-md object-cover ring-1 ring-[var(--line)]"
-          />
-        ) : null}
-      </div>
-
-      <ImageCropField label="Novo logo" optional value={logo} onChange={setLogo} />
-      <ImageCropField label="Nova foto" optional value={foto} onChange={setFoto} />
+      <LogoUploadField
+        label="Logo"
+        optional
+        value={logo}
+        onChange={setLogo}
+        atualUrl={barbearia.logo_url}
+      />
 
       {state.error ? (
         <p className="text-sm font-medium text-[var(--danger)]">{state.error}</p>

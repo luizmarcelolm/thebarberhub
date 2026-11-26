@@ -4,6 +4,11 @@ import { getUsuarioAtual } from "@/lib/auth/get-usuario";
 import { gerarSlugMembro } from "@/lib/membro-slug";
 import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
+import {
+  FUNDO_NENHUM,
+  isFundoPainelPresetId,
+} from "@/lib/fundos-painel";
+import { isTemaMarcaId, parseTemaCores } from "@/lib/temas-marca";
 import { revalidatePath } from "next/cache";
 
 export type FormState = {
@@ -25,15 +30,30 @@ function asUploadBlob(value: FormDataEntryValue | null): UploadBlob | null {
   return candidate;
 }
 
-async function uploadPublico(path: string, file: UploadBlob) {
+function extensaoArquivo(file: UploadBlob) {
+  const tipo = (file.type || "").toLowerCase();
+  if (tipo.includes("png")) return "png";
+  if (tipo.includes("webp")) return "webp";
+  if (tipo.includes("gif")) return "gif";
+  return "jpg";
+}
+
+async function uploadPublico(pathBase: string, file: UploadBlob) {
   const admin = createAdminClient();
   const buffer = Buffer.from(await file.arrayBuffer());
+  const ext = extensaoArquivo(file);
+  const path = pathBase.includes(".")
+    ? pathBase
+    : `${pathBase}.${ext}`;
   const { error } = await admin.storage.from("uploads").upload(path, buffer, {
     contentType: file.type || "image/jpeg",
     upsert: true,
+    cacheControl: "3600",
   });
   if (error) return null;
-  return admin.storage.from("uploads").getPublicUrl(path).data.publicUrl;
+  const base = admin.storage.from("uploads").getPublicUrl(path).data.publicUrl;
+  // Evita cache antigo quando a logo é trocada no mesmo path.
+  return `${base}?v=${Date.now()}`;
 }
 
 export async function atualizarPerfil(
@@ -105,7 +125,6 @@ export async function atualizarBarbearia(
   const sobre = String(formData.get("sobre") ?? "").trim();
   const whatsapp = String(formData.get("whatsapp") ?? "").trim();
   const logo = asUploadBlob(formData.get("logo"));
-  const foto = asUploadBlob(formData.get("foto"));
 
   if (!nome || !nomeResponsavel || !whatsapp) {
     return { error: "Preencha nome, responsável e WhatsApp.", ok: false };
@@ -119,16 +138,14 @@ export async function atualizarBarbearia(
   };
 
   if (logo) {
-    updates.logo_url = await uploadPublico(
-      `barbearias/${usuario.barbearia_id}/logo.jpg`,
+    const logoUrl = await uploadPublico(
+      `barbearias/${usuario.barbearia_id}/logo-${Date.now()}`,
       logo,
     );
-  }
-  if (foto) {
-    updates.foto_url = await uploadPublico(
-      `barbearias/${usuario.barbearia_id}/foto.jpg`,
-      foto,
-    );
+    if (!logoUrl) {
+      return { error: "Não foi possível enviar a logo.", ok: false };
+    }
+    updates.logo_url = logoUrl;
   }
 
   const supabase = await createClient();
@@ -142,6 +159,113 @@ export async function atualizarBarbearia(
   }
 
   revalidatePath("/painel", "layout");
+  revalidatePath("/painel/home");
+  revalidatePath("/painel/configuracoes/barbearia");
+  revalidatePath("/b", "layout");
+  return { error: null, ok: true };
+}
+
+export async function atualizarTemaMarca(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const usuario = await getUsuarioAtual();
+  if (!usuario || usuario.papel !== "admin" || !usuario.barbearia_id) {
+    return { error: "Sem permissão.", ok: false };
+  }
+
+  const temaMarca = String(formData.get("tema_marca") ?? "").trim();
+  if (!isTemaMarcaId(temaMarca)) {
+    return { error: "Tema inválido.", ok: false };
+  }
+
+  const updates: {
+    tema_marca: string;
+    tema_cores?: ReturnType<typeof parseTemaCores> | null;
+  } = { tema_marca: temaMarca };
+
+  if (temaMarca === "personalizado") {
+    let raw: unknown = null;
+    try {
+      raw = JSON.parse(String(formData.get("tema_cores") ?? ""));
+    } catch {
+      return { error: "Cores inválidas.", ok: false };
+    }
+    const cores = parseTemaCores(raw);
+    if (!cores) {
+      return { error: "Escolha cores válidas para personalizar.", ok: false };
+    }
+    updates.tema_cores = cores;
+  } else {
+    // Preset pronto: limpa cores custom antigas para não “vazar” no Meu tema.
+    updates.tema_cores = null;
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("barbearias")
+    .update(updates)
+    .eq("id", usuario.barbearia_id);
+
+  if (error) {
+    return { error: "Não foi possível salvar o tema.", ok: false };
+  }
+
+  revalidatePath("/painel", "layout");
+  revalidatePath("/painel/tema");
+  revalidatePath("/painel/home");
+  revalidatePath("/b", "layout");
+  return { error: null, ok: true };
+}
+
+export async function atualizarFundoPainel(
+  _prev: FormState,
+  formData: FormData,
+): Promise<FormState> {
+  const usuario = await getUsuarioAtual();
+  if (!usuario || usuario.papel !== "admin" || !usuario.barbearia_id) {
+    return { error: "Sem permissão.", ok: false };
+  }
+
+  const fundoArquivo = asUploadBlob(formData.get("fundo_arquivo"));
+  const fundoPainel = String(formData.get("fundo_painel") ?? "").trim();
+  let fundoValor: string | null = null;
+
+  if (fundoArquivo) {
+    const fundoUrl = await uploadPublico(
+      `barbearias/${usuario.barbearia_id}/fundo-${Date.now()}`,
+      fundoArquivo,
+    );
+    if (!fundoUrl) {
+      return { error: "Não foi possível enviar a imagem de fundo.", ok: false };
+    }
+    fundoValor = fundoUrl;
+  } else if (fundoPainel === FUNDO_NENHUM) {
+    fundoValor = FUNDO_NENHUM;
+  } else if (isFundoPainelPresetId(fundoPainel)) {
+    fundoValor = fundoPainel;
+  } else if (
+    fundoPainel.startsWith("http://") ||
+    fundoPainel.startsWith("https://")
+  ) {
+    fundoValor = fundoPainel;
+  } else {
+    return { error: "Escolha uma imagem de fundo.", ok: false };
+  }
+
+  const supabase = await createClient();
+  const { error } = await supabase
+    .from("barbearias")
+    .update({ fundo_painel: fundoValor })
+    .eq("id", usuario.barbearia_id);
+
+  if (error) {
+    return { error: "Não foi possível salvar a imagem de fundo.", ok: false };
+  }
+
+  revalidatePath("/painel", "layout");
+  revalidatePath("/painel/tema");
+  revalidatePath("/painel/home");
   return { error: null, ok: true };
 }
 

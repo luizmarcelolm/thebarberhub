@@ -1,6 +1,4 @@
 import { MembroCard } from "@/components/equipe/membro-card";
-import { LinkCopiavel } from "@/components/publico/link-copiavel";
-import { linkPublicoBarbearia } from "@/lib/app-url";
 import { requirePagamentoAtivo } from "@/lib/auth/require-pagamento-ativo";
 import { requireUsuario } from "@/lib/auth/require-usuario";
 import { listarEquipe } from "@/lib/equipe";
@@ -31,50 +29,36 @@ export default async function EquipePage() {
   ]);
 
   const barbeariaSlug = barbeariaRes.data?.slug ?? "";
-  const urlBarbearia =
-    usuario.papel === "admin" && barbeariaSlug
-      ? linkPublicoBarbearia(barbeariaSlug)
-      : "";
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-10">
-      <div className="animate-enter">
-        <p className="eyebrow">Menu</p>
-        <h1 className="page-title mt-2">Equipe</h1>
-        <p className="muted mt-2 text-[15px] leading-relaxed">
-          {usuario.papel === "admin" || usuario.pode_ver_todos
-            ? "Membros da barbearia."
-            : "Seu perfil na equipe."}
-        </p>
-        {urlBarbearia ? (
-          <LinkCopiavel
-            label="Link público da barbearia"
-            link={urlBarbearia}
-          />
-        ) : null}
-      </div>
+    <main className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-12 lg:px-10">
+      <div className="painel-moldura animate-enter px-5 py-8 sm:px-8 sm:py-10">
+        <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
+          Equipe
+        </h1>
 
-      {membros.length === 0 ? (
-        <p className="muted mt-8 text-sm">
-          Ninguém aparece na equipe ainda. No perfil, o admin pode marcar
-          “aparecer na equipe”.
-        </p>
-      ) : (
-        <div className="animate-enter-delayed mt-8 grid gap-4 sm:grid-cols-2">
-          {membros.map((membro) => (
-            <MembroCard
-              key={membro.id}
-              membro={membro}
-              barbeariaSlug={barbeariaSlug}
-              mostrarLinkPublico={
-                usuario.papel === "admin" ||
-                usuario.pode_ver_todos ||
-                membro.id === usuario.id
-              }
-            />
-          ))}
-        </div>
-      )}
+        {membros.length === 0 ? (
+          <p className="muted mt-6 max-w-sm text-sm">
+            Ninguém aparece na equipe ainda. No perfil, o admin pode marcar
+            “aparecer na equipe”.
+          </p>
+        ) : (
+          <div className="mt-6 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+            {membros.map((membro) => (
+              <MembroCard
+                key={membro.id}
+                membro={membro}
+                barbeariaSlug={barbeariaSlug}
+                mostrarLinkPublico={
+                  usuario.papel === "admin" ||
+                  usuario.pode_ver_todos ||
+                  membro.id === usuario.id
+                }
+              />
+            ))}
+          </div>
+        )}
+      </div>
     </main>
   );
 }

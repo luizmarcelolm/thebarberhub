@@ -98,6 +98,7 @@ Arquivo `.env.local` **não** vai para o Git.
 | `sobre` | Texto sobre |
 | `whatsapp` | Contato WhatsApp |
 | `pago_ate` | Até quando o plano está pago |
+| `tema_marca` | Identidade visual: `classico` / `navalha` / `couro` / `noite` / `limpo` / `madeira` / `carbono` / `areia` / `indigo` |
 | `criado_em` | Data de criação |
 | `atualizado_em` | Data da última atualização |
 
@@ -116,7 +117,7 @@ Perfil ligado ao Auth (e-mail e senha no Auth).
 | `resumo` | Perfil (equipe) |
 | `foto_url` | Foto |
 | `slug` | Link público do membro (`/m/{barbearia}/{slug}`) |
-| `tema` | `light` / `dark` |
+| `tema` | legado (`light`/`dark`) — **não usado no painel** |
 | `pode_ver_todos` | Flag: ver todos os cards da equipe |
 | `aparece_na_equipe` | Se `true`, entra nos cards (admin que também atende) |
 | `criado_em` | Criação |
@@ -244,9 +245,21 @@ Nas próximas entradas: vai direto ao painel (sem repetir o wizard).
 - Nome, telefone, idade, resumo, foto  
 - Admin dono-barbeiro: **não** cria outro usuario; usa `aparece_na_equipe`
 
-### Tema
+### Identidade visual (tema da barbearia)
 
-- Ícone Light/Dark na tela atualiza `usuarios.tema` no banco
+- **Sem** light/dark por usuário
+- Admin escolhe em **/painel/tema**: temas prontos ou **Personalizar** (5 cores)
+- Onboarding usa carrossel (um tema por vez)
+- Temas prontos: Clássico, Navalha, Couro, Noite, Limpo, Madeira, Carbono, Areia, Índigo
+- `tema_cores` (jsonb) guarda as cores quando `tema_marca = personalizado`
+
+### O que cada um vê
+
+| Quem | Experiência |
+|------|-------------|
+| Cliente (`/b`, `/m`) | Sem menu lateral; página full-screen com tema da barbearia |
+| Admin (dono) | Menu: Home, Equipe, Tema, Configurações |
+| Funcionario | Menu: Home, Equipe, Meu perfil; herda tema da barbearia |
 
 ---
 

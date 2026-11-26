@@ -25,9 +25,10 @@ export function MembroPublicoCard({
           />
         ) : (
           <div
-            className={`flex shrink-0 items-center justify-center rounded-lg bg-[var(--ink)] font-display font-semibold text-white ${
+            className={`flex shrink-0 items-center justify-center rounded-xl font-display font-semibold text-[var(--on-accent)] ${
               destaque ? "size-28 text-3xl sm:size-32" : "size-16 text-lg"
             }`}
+            style={{ background: "var(--accent)" }}
           >
             {membro.nome.slice(0, 1).toUpperCase()}
           </div>

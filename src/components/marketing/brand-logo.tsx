@@ -2,7 +2,7 @@ import Image from "next/image";
 import Link from "next/link";
 
 type BrandLogoProps = {
-  href?: string;
+  href?: string | null;
   className?: string;
   priority?: boolean;
 };
@@ -20,7 +20,10 @@ export function BrandLogo({
       height={176}
       priority={priority}
       sizes="(max-width: 640px) 168px, (max-width: 1024px) 200px, 220px"
-      className={`h-auto w-[168px] sm:w-[200px] lg:w-[220px] ${className}`}
+      className={
+        className ||
+        "h-auto w-[168px] sm:w-[200px] lg:w-[220px]"
+      }
     />
   );
 

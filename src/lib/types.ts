@@ -1,5 +1,20 @@
+import type { TemaCoresCustom } from "@/lib/temas-marca";
+
 export type PapelUsuario = "super_admin" | "admin" | "funcionario";
 export type TemaUsuario = "light" | "dark";
+export type TemaMarcaId =
+  | "classico"
+  | "navalha"
+  | "couro"
+  | "noite"
+  | "limpo"
+  | "madeira"
+  | "carbono"
+  | "areia"
+  | "indigo"
+  | "personalizado";
+
+export type { TemaCoresCustom };
 
 export type Usuario = {
   id: string;
@@ -28,6 +43,10 @@ export type Barbearia = {
   sobre: string | null;
   whatsapp: string | null;
   pago_ate: string | null;
+  tema_marca: TemaMarcaId;
+  tema_cores: TemaCoresCustom | null;
+  /** Id do preset ou URL customizada. */
+  fundo_painel: string | null;
   criado_em: string;
   atualizado_em: string;
 };

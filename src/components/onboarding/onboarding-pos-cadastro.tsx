@@ -1,9 +1,11 @@
 "use client";
 
-import { useState, useTransition } from "react";
-import { atualizarTemaOnboarding } from "@/app/convite/[token]/actions";
+import { useEffect, useState, useTransition } from "react";
+import { atualizarTemaMarcaOnboarding } from "@/app/convite/[token]/actions";
+import { TemaMarcaCarousel } from "@/components/configuracoes/tema-marca-carousel";
 import { GerarConviteFuncionario } from "@/components/convites/gerar-convite-funcionario";
 import { ConfettiFinale } from "@/components/onboarding/confetti-finale";
+import { estiloTemaMarca, type TemaMarcaId } from "@/lib/temas-marca";
 import type { PapelUsuario } from "@/lib/types";
 
 type Props = {
@@ -12,19 +14,30 @@ type Props = {
 
 export function OnboardingPosCadastro({ papel }: Props) {
   const isAdmin = papel === "admin";
-  const [step, setStep] = useState<"tema" | "equipe" | "fim">("tema");
-  const [tema, setTema] = useState<"light" | "dark">("light");
+  const [step, setStep] = useState<"tema" | "equipe" | "fim">(
+    isAdmin ? "tema" : "fim",
+  );
+  const [temaMarca, setTemaMarca] = useState<TemaMarcaId>("classico");
   const [pending, startTransition] = useTransition();
 
-  function aplicarTema(novo: "light" | "dark") {
-    setTema(novo);
-    document.documentElement.classList.toggle("dark", novo === "dark");
-  }
+  useEffect(() => {
+    const estilo = estiloTemaMarca(temaMarca);
+    const alvos = [
+      document.documentElement,
+      document.querySelector<HTMLElement>("[data-tema-marca]"),
+    ].filter(Boolean) as HTMLElement[];
+
+    alvos.forEach((alvo) => {
+      Object.entries(estilo).forEach(([chave, valor]) => {
+        alvo.style.setProperty(chave, String(valor));
+      });
+    });
+  }, [temaMarca]);
 
   function continuarTema() {
     startTransition(async () => {
-      await atualizarTemaOnboarding(tema);
-      setStep(isAdmin ? "equipe" : "fim");
+      await atualizarTemaMarcaOnboarding(temaMarca);
+      setStep("equipe");
     });
   }
 
@@ -63,36 +76,14 @@ export function OnboardingPosCadastro({ papel }: Props) {
 
   return (
     <div>
-      <p className="eyebrow">Tema</p>
-      <h1 className="page-title mt-2">Escolha o visual</h1>
+      <p className="eyebrow">Identidade</p>
+      <h1 className="page-title mt-2">Escolha o visual da barbearia</h1>
       <p className="muted mt-2 text-sm leading-relaxed">
-        Você pode alterar depois pelo ícone no painel.
+        Define as cores do painel e da página que o cliente vê. Você pode mudar
+        depois em Tema.
       </p>
-      <div className="mt-6 grid grid-cols-2 gap-3">
-        <button
-          type="button"
-          className={`rounded-xl border p-4 text-left ${
-            tema === "light" ? "border-[var(--ink)]" : "border-[var(--line)]"
-          }`}
-          onClick={() => aplicarTema("light")}
-        >
-          <span className="text-2xl" aria-hidden>
-            ☀
-          </span>
-          <p className="mt-2 font-semibold">Light</p>
-        </button>
-        <button
-          type="button"
-          className={`rounded-xl border p-4 text-left ${
-            tema === "dark" ? "border-[var(--ink)]" : "border-[var(--line)]"
-          }`}
-          onClick={() => aplicarTema("dark")}
-        >
-          <span className="text-2xl" aria-hidden>
-            ☾
-          </span>
-          <p className="mt-2 font-semibold">Dark</p>
-        </button>
+      <div className="mt-6">
+        <TemaMarcaCarousel value={temaMarca} onChange={setTemaMarca} />
       </div>
       <button
         type="button"
