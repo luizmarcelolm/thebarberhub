@@ -4,14 +4,9 @@ import { linkPublicoMembro } from "@/lib/app-url";
 import { requirePagamentoAtivo } from "@/lib/auth/require-pagamento-ativo";
 import { requireUsuario } from "@/lib/auth/require-usuario";
 import { createClient } from "@/lib/supabase/server";
-import { redirect } from "next/navigation";
 
 export default async function ConfigAdmPage() {
   const usuario = await requireUsuario();
-
-  if (usuario.papel === "super_admin") {
-    redirect("/painel");
-  }
 
   await requirePagamentoAtivo(usuario);
 
@@ -32,7 +27,9 @@ export default async function ConfigAdmPage() {
   }
 
   const titulo =
-    usuario.papel === "admin" ? "Dados do administrador" : "Meu perfil";
+    usuario.papel === "admin"
+      ? "Dados do administrador"
+      : "Meu perfil";
 
   return (
     <main className="mx-auto w-full max-w-3xl px-5 py-10 sm:px-8 sm:py-12">
@@ -43,7 +40,9 @@ export default async function ConfigAdmPage() {
           <p className="muted mx-auto mt-2 max-w-md text-[15px] leading-relaxed">
             {usuario.papel === "admin"
               ? "Dados do dono da barbearia."
-              : "Seus dados na equipe."}
+              : usuario.papel === "super_admin"
+                ? "Seus dados de acesso à plataforma."
+                : "Seus dados na equipe."}
           </p>
         </div>
 

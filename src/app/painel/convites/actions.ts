@@ -1,5 +1,9 @@
 "use server";
 
+import {
+  getBarbeariaAtivaId,
+  podeGerirBarbearia,
+} from "@/lib/auth/barbearia-contexto";
 import { getUsuarioAtual } from "@/lib/auth/get-usuario";
 import {
   expiraEm24Horas,
@@ -36,6 +40,7 @@ export async function gerarConviteAdmin(): Promise<GerarConviteState> {
   }
 
   revalidatePath("/painel");
+  revalidatePath("/painel/dashboard");
   return { error: null, link: linkDoConvite(token) };
 }
 
@@ -44,7 +49,8 @@ export async function gerarConviteFuncionario(
   formData: FormData,
 ): Promise<GerarConviteState> {
   const usuario = await getUsuarioAtual();
-  if (!usuario || usuario.papel !== "admin" || !usuario.barbearia_id) {
+  const barbeariaId = usuario ? await getBarbeariaAtivaId(usuario) : null;
+  if (!usuario || !podeGerirBarbearia(usuario) || !barbeariaId) {
     return {
       error: "Apenas o admin da barbearia pode convidar funcionarios.",
       link: null,
@@ -56,7 +62,7 @@ export async function gerarConviteFuncionario(
   const supabase = await createClient();
   const { error } = await supabase.from("convites").insert({
     token,
-    barbearia_id: usuario.barbearia_id,
+    barbearia_id: barbeariaId,
     papel: "funcionario",
     convidado_por: usuario.id,
     pode_ver_todos: podeVerTodos,
@@ -68,6 +74,7 @@ export async function gerarConviteFuncionario(
   }
 
   revalidatePath("/painel");
+  revalidatePath("/painel/links");
   return { error: null, link: linkDoConvite(token) };
 }
 

@@ -3,15 +3,17 @@
 import { useCallback, useState } from "react";
 import Cropper, { type Area } from "react-easy-crop";
 
-export type FormatoCrop = "quadrado" | "retangular";
+export type FormatoCrop = "quadrado" | "retangular" | "vertical";
 
 type ImageCropFieldProps = {
   label: string;
   optional?: boolean;
   value: File | null;
   onChange: (file: File | null) => void;
-  /** Formato inicial do recorte. O usuário ainda pode trocar no popup. */
+  /** Formato inicial do recorte. */
   formatoPadrao?: FormatoCrop;
+  /** Se informado, só esses formatos aparecem (útil p/ travar em vertical). */
+  formatosPermitidos?: FormatoCrop[];
 };
 
 const FORMATOS: Record<
@@ -38,6 +40,14 @@ const FORMATOS: Record<
     height: 600,
     label: "Retangular",
     frameClass: "aspect-[12/5] w-full",
+  },
+  vertical: {
+    // Retângulo em pé (retrato)
+    aspect: 4 / 5,
+    width: 960,
+    height: 1200,
+    label: "Vertical",
+    frameClass: "aspect-[4/5] w-full max-w-[260px]",
   },
 };
 
@@ -96,18 +106,27 @@ export function ImageCropField({
   value,
   onChange,
   formatoPadrao = "quadrado",
+  formatosPermitidos,
 }: ImageCropFieldProps) {
+  const formatos =
+    formatosPermitidos && formatosPermitidos.length > 0
+      ? formatosPermitidos
+      : (Object.keys(FORMATOS) as FormatoCrop[]);
+  const formatoInicial = formatos.includes(formatoPadrao)
+    ? formatoPadrao
+    : formatos[0];
+
   const [src, setSrc] = useState<string | null>(null);
   const [crop, setCrop] = useState({ x: 0, y: 0 });
   const [zoom, setZoom] = useState(1);
   const [area, setArea] = useState<Area | null>(null);
   const [preview, setPreview] = useState<string | null>(null);
-  const [formato, setFormato] = useState<FormatoCrop>(formatoPadrao);
-  const [previewRetangular, setPreviewRetangular] = useState(
-    formatoPadrao === "retangular",
-  );
+  const [formato, setFormato] = useState<FormatoCrop>(formatoInicial);
+  const [previewFormato, setPreviewFormato] =
+    useState<FormatoCrop>(formatoInicial);
 
   const config = FORMATOS[formato];
+  const podeTrocarFormato = formatos.length > 1;
 
   const onCropComplete = useCallback((_a: Area, pixels: Area) => {
     setArea(pixels);
@@ -119,7 +138,7 @@ export function ImageCropField({
     if (!file) return;
     const url = URL.createObjectURL(file);
     setSrc(url);
-    setFormato(formatoPadrao);
+    setFormato(formatoInicial);
     setZoom(1);
     setCrop({ x: 0, y: 0 });
     setArea(null);
@@ -144,7 +163,7 @@ export function ImageCropField({
     onChange(file);
     if (preview) URL.revokeObjectURL(preview);
     setPreview(URL.createObjectURL(file));
-    setPreviewRetangular(formato === "retangular");
+    setPreviewFormato(formato);
     URL.revokeObjectURL(src);
     setSrc(null);
   }
@@ -182,9 +201,11 @@ export function ImageCropField({
           src={preview}
           alt="Pré-visualização"
           className={`mt-2 rounded-xl object-contain ring-1 ring-[var(--line)] bg-white ${
-            previewRetangular
+            previewFormato === "retangular"
               ? "h-auto w-full max-w-sm"
-              : "size-28"
+              : previewFormato === "vertical"
+                ? "aspect-[4/5] h-auto w-full max-w-[180px] object-cover"
+                : "size-28"
           }`}
         />
       ) : (
@@ -204,25 +225,28 @@ export function ImageCropField({
           <div className="surface w-full max-w-lg p-4">
             <p className="font-display text-base font-semibold">Ajustar imagem</p>
             <p className="muted mt-1 text-xs">
-              A área clara é o que será salvo. Encaixe a logo inteira dentro dela.
+              A área clara é o que será salvo. Encaixe a imagem inteira dentro
+              dela.
             </p>
 
-            <div className="mt-3 flex rounded-xl border border-[var(--line)] bg-[var(--paper)] p-1">
-              {(Object.keys(FORMATOS) as FormatoCrop[]).map((key) => (
-                <button
-                  key={key}
-                  type="button"
-                  onClick={() => trocarFormato(key)}
-                  className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
-                    formato === key
-                      ? "bg-[var(--accent)] text-[var(--on-accent)]"
-                      : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
-                  }`}
-                >
-                  {FORMATOS[key].label}
-                </button>
-              ))}
-            </div>
+            {podeTrocarFormato ? (
+              <div className="mt-3 flex rounded-xl border border-[var(--line)] bg-[var(--paper)] p-1">
+                {formatos.map((key) => (
+                  <button
+                    key={key}
+                    type="button"
+                    onClick={() => trocarFormato(key)}
+                    className={`flex-1 rounded-lg px-3 py-2 text-sm font-semibold transition ${
+                      formato === key
+                        ? "bg-[var(--accent)] text-[var(--on-accent)]"
+                        : "text-[var(--ink-soft)] hover:text-[var(--ink)]"
+                    }`}
+                  >
+                    {FORMATOS[key].label}
+                  </button>
+                ))}
+              </div>
+            ) : null}
 
             {/* Frame com a MESMA proporção do crop — a área clara preenche o cinza */}
             <div

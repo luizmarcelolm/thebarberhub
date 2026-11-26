@@ -1,0 +1,171 @@
+"use client";
+
+import { useState, type ReactNode } from "react";
+import { MembroCard } from "@/components/equipe/membro-card";
+import { MembroPublicoCard } from "@/components/publico/membro-publico-card";
+import { ServicoCard } from "@/components/servicos/servico-card";
+import { formatarPreco } from "@/lib/servicos-format";
+import type { MembroPublico } from "@/lib/publico";
+import type { Servico, Usuario } from "@/lib/types";
+
+type AbaId = "sobre" | "servicos" | "produtos" | "equipe";
+
+type EquipePainel = {
+  tipo: "painel";
+  membros: Usuario[];
+  barbeariaSlug: string | null;
+  /** ids que podem ver o botão de link público */
+  linkPublicoIds: string[];
+  /** ids com botão Agenda (admin vê todos; funcionário só o próprio) */
+  agendaIds?: string[];
+  vazia?: string;
+};
+
+type EquipePublica = {
+  tipo: "publico";
+  membros: MembroPublico[];
+  vazia?: string;
+};
+
+type HomeAbasProps = {
+  sobre: ReactNode;
+  cortes: Servico[];
+  produtos: Servico[];
+  equipe: EquipePainel | EquipePublica;
+};
+
+const ABAS: { id: AbaId; label: string }[] = [
+  { id: "sobre", label: "Sobre" },
+  { id: "servicos", label: "Serviços" },
+  { id: "produtos", label: "Produtos" },
+  { id: "equipe", label: "Equipe" },
+];
+
+export function HomeAbas({ sobre, cortes, produtos, equipe }: HomeAbasProps) {
+  const [aba, setAba] = useState<AbaId>("sobre");
+
+  return (
+    <div className="mx-auto mt-6 w-full max-w-6xl sm:mt-8">
+      <div
+        className="flex flex-wrap items-center justify-center gap-2 border-b border-[var(--line)] pb-3"
+        role="tablist"
+        aria-label="Seções da barbearia"
+      >
+        {ABAS.map((item) => {
+          const ativo = item.id === aba;
+          return (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={ativo}
+              onClick={() => setAba(item.id)}
+              className={`rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] transition ${
+                ativo
+                  ? "text-[var(--on-accent)]"
+                  : "border border-[var(--line)] text-[var(--ink)] hover:border-[color-mix(in_srgb,var(--accent)_50%,var(--line))]"
+              }`}
+              style={ativo ? { background: "var(--accent)" } : undefined}
+            >
+              {item.label}
+            </button>
+          );
+        })}
+      </div>
+
+      <div className="mt-6" role="tabpanel">
+        {aba === "sobre" ? sobre : null}
+        {aba === "servicos" ? <ListaServicos itens={cortes} /> : null}
+        {aba === "produtos" ? <GradeProdutos itens={produtos} /> : null}
+        {aba === "equipe" ? <PainelEquipe equipe={equipe} /> : null}
+      </div>
+    </div>
+  );
+}
+
+function PainelEquipe({ equipe }: { equipe: EquipePainel | EquipePublica }) {
+  const vazia =
+    equipe.vazia ??
+    (equipe.tipo === "painel"
+      ? "Ninguém aparece na equipe ainda. No perfil, o admin pode marcar “aparecer na equipe”."
+      : "Equipe em breve.");
+
+  if (equipe.membros.length === 0) {
+    return (
+      <p className="muted mx-auto max-w-sm text-center text-sm">{vazia}</p>
+    );
+  }
+
+  if (equipe.tipo === "publico") {
+    return (
+      <div className="mx-auto grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3">
+        {equipe.membros.map((membro) => (
+          <MembroPublicoCard key={membro.id} membro={membro} />
+        ))}
+      </div>
+    );
+  }
+
+  const podeVer = new Set(equipe.linkPublicoIds);
+  const podeAgenda = new Set(equipe.agendaIds ?? []);
+
+  return (
+    <div className="mx-auto grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3">
+      {equipe.membros.map((membro) => (
+        <MembroCard
+          key={membro.id}
+          membro={membro}
+          barbeariaSlug={equipe.barbeariaSlug}
+          mostrarLinkPublico={podeVer.has(membro.id)}
+          mostrarAgenda={podeAgenda.has(membro.id)}
+        />
+      ))}
+    </div>
+  );
+}
+
+function ListaServicos({ itens }: { itens: Servico[] }) {
+  if (itens.length === 0) {
+    return (
+      <p className="muted mx-auto max-w-sm text-center text-sm">
+        Nenhum serviço cadastrado ainda.
+      </p>
+    );
+  }
+
+  return (
+    <ul className="mx-auto w-full max-w-xl">
+      {itens.map((item, i) => (
+        <li
+          key={item.id}
+          className={`flex items-baseline justify-between gap-4 py-3.5 text-[15px] sm:text-base ${
+            i < itens.length - 1 ? "border-b border-[var(--line)]" : ""
+          }`}
+        >
+          <span className="min-w-0 text-[var(--ink)]">{item.nome}</span>
+          <span className="shrink-0 font-medium tabular-nums text-[color-mix(in_srgb,var(--accent)_40%,var(--ink)_60%)]">
+            {formatarPreco(item.preco)}
+          </span>
+        </li>
+      ))}
+    </ul>
+  );
+}
+
+function GradeProdutos({ itens }: { itens: Servico[] }) {
+  if (itens.length === 0) {
+    return (
+      <p className="muted mx-auto max-w-sm text-center text-sm">
+        Nenhum produto cadastrado ainda.
+      </p>
+    );
+  }
+
+  return (
+    <div className="mx-auto grid max-w-[56rem] grid-cols-2 justify-items-center gap-4 sm:grid-cols-3 lg:grid-cols-4">
+      {itens.map((item) => (
+        <ServicoCard key={item.id} item={item} comImagem />
+      ))}
+    </div>
+  );
+}

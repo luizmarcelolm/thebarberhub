@@ -22,7 +22,7 @@ export const getUsuarioAtual = cache(async (): Promise<Usuario | null> => {
   const { data, error } = await supabase
     .from("usuarios")
     .select(
-      "id, barbearia_id, papel, nome, slug, telefone, idade, resumo, foto_url, tema, pode_ver_todos, aparece_na_equipe, criado_em, atualizado_em",
+      "id, barbearia_id, papel, nome, slug, telefone, idade, resumo, foto_url, tema, pode_ver_todos, aparece_na_equipe, pausado, criado_em, atualizado_em",
     )
     .eq("id", user.id)
     .maybeSingle();
@@ -33,5 +33,12 @@ export const getUsuarioAtual = cache(async (): Promise<Usuario | null> => {
     return null;
   }
 
-  return data as Usuario;
+  const usuario = data as Usuario;
+  // Pausado pelo admin: encerra sessão (não acessa o painel)
+  if (usuario.pausado) {
+    await supabase.auth.signOut();
+    return null;
+  }
+
+  return usuario;
 });

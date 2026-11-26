@@ -1,11 +1,11 @@
-import { MembroPublicoCard } from "@/components/publico/membro-publico-card";
-import { whatsappLink } from "@/lib/app-url";
+import { BarbeariaContato } from "@/components/publico/barbearia-contato";
+import { BarbeariaLogo } from "@/components/publico/barbearia-logo";
+import { SobreBarbearia } from "@/components/publico/sobre-barbearia";
+import { HomeAbas } from "@/components/servicos/home-abas";
+import { cssFundoPainel } from "@/lib/fundos-painel";
 import { getBarbeariaPublicaPorSlug } from "@/lib/publico";
-import {
-  estiloTemaMarca,
-  parseTemaCores,
-  resolverTemaVars,
-} from "@/lib/temas-marca";
+import { listarServicosPublico } from "@/lib/servicos";
+import { estiloTemaMarca, parseTemaCores } from "@/lib/temas-marca";
 import type { Metadata } from "next";
 import { notFound } from "next/navigation";
 
@@ -29,88 +29,79 @@ export default async function BarbeariaPublicaPage({ params }: Props) {
   if (!data) notFound();
 
   const { barbearia, membros } = data;
-  const wa = whatsappLink(barbearia.whatsapp);
+  const servicos = await listarServicosPublico(barbearia.id);
   const cores = parseTemaCores(barbearia.tema_cores);
-  const vars = resolverTemaVars(barbearia.tema_marca, cores);
+  const fundoCss = cssFundoPainel(barbearia.fundo_painel ?? "atelier");
+
+  const cortes = servicos.filter((s) => s.categoria === "cortes");
+  const produtos = servicos.filter((s) => s.categoria === "produtos");
 
   return (
     <main
-      className="min-h-screen bg-[var(--paper)] text-[var(--ink)]"
+      className="relative isolate min-h-screen text-[var(--ink)]"
       data-tema-marca={barbearia.tema_marca}
-      style={estiloTemaMarca(barbearia.tema_marca, cores)}
+      style={{
+        ...estiloTemaMarca(barbearia.tema_marca, cores),
+        ["--painel-fundo" as string]: fundoCss,
+      }}
     >
-      <section className="relative isolate min-h-[78vh] overflow-hidden">
-        {barbearia.foto_url ? (
-          // eslint-disable-next-line @next/next/no-img-element
-          <img
-            src={barbearia.foto_url}
-            alt=""
-            className="absolute inset-0 h-full w-full object-cover"
-          />
-        ) : (
-          <div
-            className="absolute inset-0"
-            style={{
-              background: `linear-gradient(145deg, ${vars.ink} 0%, ${vars.accentDeep} 48%, ${vars.accent} 100%)`,
+      <div
+        className="pointer-events-none fixed inset-0 -z-10 bg-[var(--paper)]"
+        aria-hidden
+      />
+      <div
+        className="pointer-events-none fixed inset-0 -z-10 bg-cover bg-center bg-no-repeat brightness-[0.48] contrast-[1.08] saturate-[0.92]"
+        style={{ backgroundImage: "var(--painel-fundo)" }}
+        aria-hidden
+      />
+      <div
+        className="pointer-events-none fixed inset-0 -z-10 bg-black/35"
+        aria-hidden
+      />
+
+      <div className="w-full px-3 py-6 pb-36 sm:px-4 sm:py-8 sm:pb-32 lg:px-5">
+        <div className="mx-auto flex w-full max-w-6xl animate-enter flex-col items-center">
+          <div className="flex w-full justify-center">
+            <BarbeariaLogo
+              nome={barbearia.nome}
+              logoUrl={barbearia.logo_url}
+              moldura={barbearia.logo_moldura}
+            />
+          </div>
+
+          <HomeAbas
+            sobre={
+              <SobreBarbearia
+                nome={barbearia.nome}
+                sobre={barbearia.sobre}
+                fotoUrl={barbearia.foto_url}
+                whatsapp={barbearia.whatsapp}
+                tituloAs="h1"
+              />
+            }
+            cortes={cortes}
+            produtos={produtos}
+            equipe={{
+              tipo: "publico",
+              membros,
+              vazia: "Equipe em breve.",
             }}
           />
-        )}
-        <div className="absolute inset-0 bg-gradient-to-t from-black/85 via-black/45 to-black/20" />
-
-        <div className="relative z-10 mx-auto flex min-h-[78vh] max-w-3xl flex-col items-center justify-end px-6 pb-14 pt-12 text-center">
-          <div className="animate-enter flex w-full flex-col items-center">
-            {barbearia.logo_url ? (
-              // eslint-disable-next-line @next/next/no-img-element
-              <img
-                src={barbearia.logo_url}
-                alt=""
-                className="mb-6 h-auto max-h-40 w-auto max-w-[min(100%,400px)] object-contain drop-shadow-sm sm:max-h-48"
-              />
-            ) : null}
-            <h1 className="font-display text-4xl font-semibold tracking-tight text-white sm:text-5xl">
-              {barbearia.nome}
-            </h1>
-            {barbearia.sobre ? (
-              <p className="mt-4 max-w-xl text-[15px] leading-relaxed text-white/80 sm:text-base">
-                {barbearia.sobre}
-              </p>
-            ) : null}
-            {wa ? (
-              <a
-                href={wa}
-                target="_blank"
-                rel="noopener noreferrer"
-                className="mt-8 inline-flex items-center justify-center rounded-full px-7 py-3 text-sm font-semibold uppercase tracking-[0.14em] transition hover:brightness-110"
-                style={{
-                  background: vars.accent,
-                  color: vars.onAccent,
-                }}
-              >
-                WhatsApp
-              </a>
-            ) : null}
-          </div>
         </div>
-      </section>
 
-      <section className="px-6 py-16">
-        <div className="mx-auto max-w-4xl text-center">
-          <div className="animate-enter">
-            <p className="eyebrow">Equipe</p>
-            <h2 className="page-title mt-2">Quem atende</h2>
-          </div>
-
-          {membros.length === 0 ? (
-            <p className="muted mt-8 text-sm">Equipe em breve.</p>
-          ) : (
-            <div className="animate-enter-delayed mt-10 grid gap-4 text-left sm:grid-cols-2">
-              {membros.map((membro) => (
-                <MembroPublicoCard key={membro.id} membro={membro} />
-              ))}
-            </div>
-          )}
-        </div>
-      </section>
+        <BarbeariaContato
+          rodape
+          endereco_rua={barbearia.endereco_rua}
+          endereco_numero={barbearia.endereco_numero}
+          endereco_bairro={barbearia.endereco_bairro}
+          endereco_cidade={barbearia.endereco_cidade}
+          email={barbearia.email}
+          instagram={barbearia.instagram}
+          facebook={barbearia.facebook}
+          tiktok={barbearia.tiktok}
+          youtube={barbearia.youtube}
+        />
+      </div>
     </main>
   );
 }

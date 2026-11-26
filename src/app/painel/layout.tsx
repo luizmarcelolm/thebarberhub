@@ -1,5 +1,6 @@
 import { PainelShell } from "@/components/layout/painel-shell";
 import { PagamentoAlertaPopup } from "@/components/pagamento/pagamento-alerta-popup";
+import { getBarbeariaAtivaId } from "@/lib/auth/barbearia-contexto";
 import { getPagamentoBarbearia } from "@/lib/auth/get-pagamento-barbearia";
 import { requireUsuario } from "@/lib/auth/require-usuario";
 import { createClient } from "@/lib/supabase/server";
@@ -18,24 +19,36 @@ export default async function PainelLayout({
     data: { user },
   } = await supabase.auth.getUser();
 
+  const barbeariaAtivaId = await getBarbeariaAtivaId(usuario);
+  const isSuperAdmin = usuario.papel === "super_admin";
+
   const showBarbeariaNav =
-    (usuario.papel === "admin" || usuario.papel === "funcionario") &&
-    Boolean(usuario.barbearia_id) &&
-    pagamento.status !== "bloqueado";
+    isSuperAdmin ||
+    ((usuario.papel === "admin" || usuario.papel === "funcionario") &&
+      Boolean(usuario.barbearia_id) &&
+      pagamento.status !== "bloqueado");
 
   let temaMarca: TemaMarcaId | null = null;
   let temaCores = null as ReturnType<typeof parseTemaCores>;
   let fundoPainelUrl: string | null = resolverFundoPainelUrl("atelier");
+  let barbearias: { id: string; nome: string }[] = [];
 
-  if (usuario.barbearia_id) {
+  if (isSuperAdmin) {
+    const { data } = await supabase
+      .from("barbearias")
+      .select("id, nome")
+      .order("nome", { ascending: true });
+    barbearias = (data ?? []) as { id: string; nome: string }[];
+  }
+
+  if (barbeariaAtivaId) {
     const { data } = await supabase
       .from("barbearias")
       .select("tema_marca, tema_cores, fundo_painel")
-      .eq("id", usuario.barbearia_id)
+      .eq("id", barbeariaAtivaId)
       .maybeSingle();
     temaMarca = (data?.tema_marca as TemaMarcaId | undefined) ?? "classico";
     temaCores = parseTemaCores(data?.tema_cores);
-    // null no banco = ainda não escolheu → atelier; "nenhum" = sem imagem
     fundoPainelUrl = data?.fundo_painel
       ? resolverFundoPainelUrl(data.fundo_painel)
       : resolverFundoPainelUrl("atelier");
@@ -50,6 +63,8 @@ export default async function PainelLayout({
       temaMarca={temaMarca}
       temaCores={temaCores}
       fundoPainelUrl={fundoPainelUrl}
+      barbearias={barbearias}
+      barbeariaSelecionadaId={isSuperAdmin ? barbeariaAtivaId : null}
     >
       {pagamento.status === "alerta" &&
       pagamento.barbeariaId &&

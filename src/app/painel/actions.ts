@@ -1,5 +1,9 @@
 "use server";
 
+import {
+  getBarbeariaAtivaId,
+  podeGerirBarbearia,
+} from "@/lib/auth/barbearia-contexto";
 import { getUsuarioAtual } from "@/lib/auth/get-usuario";
 import { gerarSlugMembro } from "@/lib/membro-slug";
 import { createAdminClient } from "@/lib/supabase/admin";
@@ -116,7 +120,8 @@ export async function atualizarBarbearia(
   formData: FormData,
 ): Promise<FormState> {
   const usuario = await getUsuarioAtual();
-  if (!usuario || usuario.papel !== "admin" || !usuario.barbearia_id) {
+  const barbeariaId = usuario ? await getBarbeariaAtivaId(usuario) : null;
+  if (!usuario || !podeGerirBarbearia(usuario) || !barbeariaId) {
     return { error: "Sem permissão.", ok: false };
   }
 
@@ -124,22 +129,47 @@ export async function atualizarBarbearia(
   const nomeResponsavel = String(formData.get("nome_responsavel") ?? "").trim();
   const sobre = String(formData.get("sobre") ?? "").trim();
   const whatsapp = String(formData.get("whatsapp") ?? "").trim();
+  const enderecoRua = String(formData.get("endereco_rua") ?? "").trim();
+  const enderecoNumero = String(formData.get("endereco_numero") ?? "").trim();
+  const enderecoBairro = String(formData.get("endereco_bairro") ?? "").trim();
+  const enderecoCidade = String(formData.get("endereco_cidade") ?? "").trim();
+  const email = String(formData.get("email") ?? "").trim();
+  const instagram = String(formData.get("instagram") ?? "").trim();
+  const facebook = String(formData.get("facebook") ?? "").trim();
+  const tiktok = String(formData.get("tiktok") ?? "").trim();
+  const youtube = String(formData.get("youtube") ?? "").trim();
+  const logoMolduraRaw = Number(formData.get("logo_moldura") ?? 0);
+  const logoMoldura = Number.isFinite(logoMolduraRaw)
+    ? Math.max(0, Math.min(100, Math.round(logoMolduraRaw)))
+    : 0;
   const logo = asUploadBlob(formData.get("logo"));
+  const fotoSobre = asUploadBlob(formData.get("foto_sobre"));
+  const removerFotoSobre = formData.get("remover_foto_sobre") === "1";
 
   if (!nome || !nomeResponsavel || !whatsapp) {
     return { error: "Preencha nome, responsável e WhatsApp.", ok: false };
   }
 
-  const updates: Record<string, string | null> = {
+  const updates: Record<string, string | number | null> = {
     nome,
     nome_responsavel: nomeResponsavel,
     sobre: sobre || null,
     whatsapp,
+    endereco_rua: enderecoRua || null,
+    endereco_numero: enderecoNumero || null,
+    endereco_bairro: enderecoBairro || null,
+    endereco_cidade: enderecoCidade || null,
+    email: email || null,
+    instagram: instagram || null,
+    facebook: facebook || null,
+    tiktok: tiktok || null,
+    youtube: youtube || null,
+    logo_moldura: logoMoldura,
   };
 
   if (logo) {
     const logoUrl = await uploadPublico(
-      `barbearias/${usuario.barbearia_id}/logo-${Date.now()}`,
+      `barbearias/${barbeariaId}/logo-${Date.now()}`,
       logo,
     );
     if (!logoUrl) {
@@ -148,11 +178,24 @@ export async function atualizarBarbearia(
     updates.logo_url = logoUrl;
   }
 
+  if (removerFotoSobre) {
+    updates.foto_url = null;
+  } else if (fotoSobre) {
+    const fotoUrl = await uploadPublico(
+      `barbearias/${barbeariaId}/sobre-${Date.now()}`,
+      fotoSobre,
+    );
+    if (!fotoUrl) {
+      return { error: "Não foi possível enviar a foto do Sobre.", ok: false };
+    }
+    updates.foto_url = fotoUrl;
+  }
+
   const supabase = await createClient();
   const { error } = await supabase
     .from("barbearias")
     .update(updates)
-    .eq("id", usuario.barbearia_id);
+    .eq("id", barbeariaId);
 
   if (error) {
     return { error: "Não foi possível salvar a barbearia.", ok: false };
@@ -170,7 +213,8 @@ export async function atualizarTemaMarca(
   formData: FormData,
 ): Promise<FormState> {
   const usuario = await getUsuarioAtual();
-  if (!usuario || usuario.papel !== "admin" || !usuario.barbearia_id) {
+  const barbeariaId = usuario ? await getBarbeariaAtivaId(usuario) : null;
+  if (!usuario || !podeGerirBarbearia(usuario) || !barbeariaId) {
     return { error: "Sem permissão.", ok: false };
   }
 
@@ -205,7 +249,7 @@ export async function atualizarTemaMarca(
   const { error } = await supabase
     .from("barbearias")
     .update(updates)
-    .eq("id", usuario.barbearia_id);
+    .eq("id", barbeariaId);
 
   if (error) {
     return { error: "Não foi possível salvar o tema.", ok: false };
@@ -223,7 +267,8 @@ export async function atualizarFundoPainel(
   formData: FormData,
 ): Promise<FormState> {
   const usuario = await getUsuarioAtual();
-  if (!usuario || usuario.papel !== "admin" || !usuario.barbearia_id) {
+  const barbeariaId = usuario ? await getBarbeariaAtivaId(usuario) : null;
+  if (!usuario || !podeGerirBarbearia(usuario) || !barbeariaId) {
     return { error: "Sem permissão.", ok: false };
   }
 
@@ -233,7 +278,7 @@ export async function atualizarFundoPainel(
 
   if (fundoArquivo) {
     const fundoUrl = await uploadPublico(
-      `barbearias/${usuario.barbearia_id}/fundo-${Date.now()}`,
+      `barbearias/${barbeariaId}/fundo-${Date.now()}`,
       fundoArquivo,
     );
     if (!fundoUrl) {
@@ -257,7 +302,7 @@ export async function atualizarFundoPainel(
   const { error } = await supabase
     .from("barbearias")
     .update({ fundo_painel: fundoValor })
-    .eq("id", usuario.barbearia_id);
+    .eq("id", barbeariaId);
 
   if (error) {
     return { error: "Não foi possível salvar a imagem de fundo.", ok: false };
@@ -294,6 +339,7 @@ export async function atualizarPagoAte(
   }
 
   revalidatePath("/painel");
+  revalidatePath("/painel/dashboard");
   revalidatePath("/painel", "layout");
   return { error: null };
 }

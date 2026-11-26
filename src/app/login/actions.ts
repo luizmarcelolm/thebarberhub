@@ -7,6 +7,7 @@ import { redirect } from "next/navigation";
 
 export type LoginState = {
   error: string | null;
+  pausado?: boolean;
 };
 
 export async function login(
@@ -17,7 +18,7 @@ export async function login(
   const password = String(formData.get("password") ?? "");
 
   if (!email || !password) {
-    return { error: "Informe e-mail e senha." };
+    return { error: "Informe e-mail e senha.", pausado: false };
   }
 
   const supabase = await createClient();
@@ -32,15 +33,32 @@ export async function login(
       return {
         error:
           "E-mail ainda não confirmado. No Supabase: Authentication → Users → confirme o usuário, ou desative Confirm email.",
+        pausado: false,
       };
     }
     if (msg.includes("invalid login") || msg.includes("invalid credentials")) {
       return {
         error:
           "E-mail ou senha inválidos. Confira em Authentication → Users se o usuário existe e use a senha cadastrada lá (não basta o SQL em usuarios).",
+        pausado: false,
       };
     }
-    return { error: error.message };
+    return { error: error.message, pausado: false };
+  }
+
+  const { data: authData } = await supabase.auth.getUser();
+  const authUser = authData.user;
+  if (authUser) {
+    const { data: perfil } = await supabase
+      .from("usuarios")
+      .select("pausado")
+      .eq("id", authUser.id)
+      .maybeSingle();
+
+    if (perfil?.pausado) {
+      await supabase.auth.signOut();
+      return { error: null, pausado: true };
+    }
   }
 
   const usuario = await getUsuarioAtual();
@@ -49,7 +67,7 @@ export async function login(
   }
 
   if (usuario.papel === "super_admin") {
-    redirect("/painel");
+    redirect("/painel/dashboard");
   }
 
   const pagamento = await getPagamentoBarbearia(usuario);

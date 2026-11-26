@@ -1,4 +1,8 @@
 import { BarbeariaForm } from "@/components/configuracoes/barbearia-form";
+import {
+  podeGerirBarbearia,
+  requireBarbeariaAtiva,
+} from "@/lib/auth/barbearia-contexto";
 import { requirePagamentoAtivo } from "@/lib/auth/require-pagamento-ativo";
 import { requireUsuario } from "@/lib/auth/require-usuario";
 import { createClient } from "@/lib/supabase/server";
@@ -8,22 +12,25 @@ import { redirect } from "next/navigation";
 export default async function ConfigBarbeariaPage() {
   const usuario = await requireUsuario();
 
-  if (usuario.papel !== "admin" || !usuario.barbearia_id) {
+  if (!podeGerirBarbearia(usuario)) {
     redirect("/painel/configuracoes/adm");
   }
 
+  const barbeariaId = await requireBarbeariaAtiva(usuario);
   await requirePagamentoAtivo(usuario);
 
   const supabase = await createClient();
   const { data } = await supabase
     .from("barbearias")
     .select("*")
-    .eq("id", usuario.barbearia_id)
+    .eq("id", barbeariaId)
     .maybeSingle();
 
   const barbearia = data as Barbearia | null;
   if (!barbearia) {
-    redirect("/painel/home");
+    redirect(
+      usuario.papel === "super_admin" ? "/painel/dashboard" : "/painel/home",
+    );
   }
 
   return (

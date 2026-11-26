@@ -10,12 +10,6 @@ type PlanoBarbeariasProps = {
 };
 
 export function PlanoBarbearias({ barbearias }: PlanoBarbeariasProps) {
-  if (barbearias.length === 0) {
-    return (
-      <p className="muted text-sm">Nenhuma barbearia cadastrada ainda.</p>
-    );
-  }
-
   return (
     <ul className="divide-y divide-[var(--line)]">
       {barbearias.map((b) => (

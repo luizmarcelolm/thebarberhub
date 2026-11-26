@@ -142,10 +142,12 @@ export function OnboardingWizard({ token, papel }: OnboardingWizardProps) {
             </div>
             <LogoUploadField label="Logo" value={logo} onChange={setLogo} />
             <ImageCropField
-              label="Foto"
+              label="Foto do Sobre"
               optional
               value={fotoBarbearia}
               onChange={setFotoBarbearia}
+              formatoPadrao="vertical"
+              formatosPermitidos={["vertical"]}
             />
           </>
         ) : (

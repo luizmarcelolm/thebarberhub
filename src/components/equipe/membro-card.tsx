@@ -1,22 +1,29 @@
+import Link from "next/link";
 import { CopyLinkButton } from "@/components/convites/copy-link-button";
-import { linkPublicoMembro } from "@/lib/app-url";
+import { linkPublicoMembro, whatsappLink } from "@/lib/app-url";
 import type { Usuario } from "@/lib/types";
 
 type MembroCardProps = {
   membro: Usuario;
   barbeariaSlug?: string | null;
   mostrarLinkPublico?: boolean;
+  /** Se true, mostra botão para a agenda do membro. */
+  mostrarAgenda?: boolean;
 };
 
 export function MembroCard({
   membro,
   barbeariaSlug,
   mostrarLinkPublico = false,
+  mostrarAgenda = false,
 }: MembroCardProps) {
   const urlPublica =
     mostrarLinkPublico && barbeariaSlug && membro.slug
       ? linkPublicoMembro(barbeariaSlug, membro.slug)
       : "";
+  const wa = whatsappLink(membro.telefone);
+  const agendaHref = `/painel/agenda?membro=${membro.id}`;
+  const temAcoes = Boolean(wa || urlPublica || mostrarAgenda);
 
   return (
     <article className="surface flex h-full flex-col overflow-hidden p-5 transition hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--line))]">
@@ -54,12 +61,33 @@ export function MembroCard({
           )}
         </div>
       </div>
-      {urlPublica ? (
-        <div className="mt-auto flex justify-end pt-4">
-          <CopyLinkButton
-            link={urlPublica}
-            className="inline-flex items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--paper)] px-3 py-1.5 text-xs font-medium text-[var(--ink-soft)] transition hover:border-[var(--ink-soft)] hover:text-[var(--ink)]"
-          />
+      {temAcoes ? (
+        <div className="mt-auto flex w-full items-center justify-center gap-2 pt-4">
+          {mostrarAgenda ? (
+            <Link
+              href={agendaHref}
+              className="inline-flex h-9 min-w-0 flex-1 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--paper)] px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink)] transition hover:border-[var(--accent)]"
+            >
+              Agenda
+            </Link>
+          ) : null}
+          {wa ? (
+            <a
+              href={wa}
+              target="_blank"
+              rel="noopener noreferrer"
+              className="inline-flex h-9 min-w-0 flex-1 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--paper)] px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink)] transition hover:border-[var(--accent)]"
+            >
+              WhatsApp
+            </a>
+          ) : null}
+          {urlPublica ? (
+            <CopyLinkButton
+              link={urlPublica}
+              label="Link"
+              className="inline-flex h-9 min-w-0 flex-1 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--paper)] px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink)] transition hover:border-[var(--accent)]"
+            />
+          ) : null}
         </div>
       ) : null}
     </article>

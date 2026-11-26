@@ -5,6 +5,10 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/marketing/brand-logo";
+import {
+  SeletorBarbearia,
+  type OpcaoBarbearia,
+} from "@/components/layout/seletor-barbearia";
 import { PagamentoBell } from "@/components/pagamento/pagamento-bell";
 import { PainelSkeleton } from "@/components/ui/painel-skeleton";
 import { logout } from "@/app/login/actions";
@@ -23,10 +27,20 @@ type PainelShellProps = {
   temaMarca?: TemaMarcaId | null;
   temaCores?: TemaCoresCustom | null;
   fundoPainelUrl?: string | null;
+  barbearias?: OpcaoBarbearia[];
+  barbeariaSelecionadaId?: string | null;
   children: React.ReactNode;
 };
 
-type NavIconName = "home" | "equipe" | "tema" | "config" | "links";
+type NavIconName =
+  | "dashboard"
+  | "home"
+  | "equipe"
+  | "servicos"
+  | "tema"
+  | "config"
+  | "links"
+  | "agenda";
 
 type NavItem = {
   href: string;
@@ -47,10 +61,13 @@ export function PainelShell({
   temaMarca,
   temaCores = null,
   fundoPainelUrl = null,
+  barbearias = [],
+  barbeariaSelecionadaId = null,
   children,
 }: PainelShellProps) {
   const pathname = usePathname();
-  const isAdmin = papel === "admin";
+  const isSuperAdmin = papel === "super_admin";
+  const isAdmin = papel === "admin" || isSuperAdmin;
   const isFuncionario = papel === "funcionario";
   const [recolhido, setRecolhido] = useState(false);
   const [navPendente, setNavPendente] = useState(false);
@@ -116,26 +133,41 @@ export function PainelShell({
     setConfigAberta(true);
   }
 
-  const navItems: NavItem[] = isAdmin
-    ? [
-        { href: "/painel/home", label: "Home", icon: "home" },
-        { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
-        { href: "/painel/tema", label: "Tema", icon: "tema" },
-        { href: "/painel/links", label: "Gerar link", icon: "links" },
-      ]
-    : isFuncionario
-      ? [
-          { href: "/painel/home", label: "Home", icon: "home" },
-          { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
-          {
-            href: "/painel/configuracoes/adm",
-            label: "Meu perfil",
-            icon: "config",
-          },
-        ]
-      : [];
+  const temBarbeariaSelecionada = Boolean(barbeariaSelecionadaId);
 
-  const configSubs: NavSubItem[] = isAdmin
+  const navItensLoja: NavItem[] = [
+    { href: "/painel/home", label: "Home", icon: "home" },
+    { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
+    { href: "/painel/agenda", label: "Agenda", icon: "agenda" },
+    { href: "/painel/servicos", label: "Serviços", icon: "servicos" },
+    { href: "/painel/tema", label: "Tema", icon: "tema" },
+    { href: "/painel/links", label: "Gerar link", icon: "links" },
+  ];
+
+  const navItems: NavItem[] = isSuperAdmin
+    ? [
+        { href: "/painel/dashboard", label: "Dashboard", icon: "dashboard" },
+        ...(temBarbeariaSelecionada ? navItensLoja : []),
+      ]
+    : isAdmin
+      ? navItensLoja
+      : isFuncionario
+        ? [
+            { href: "/painel/home", label: "Home", icon: "home" },
+            { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
+            { href: "/painel/agenda", label: "Agenda", icon: "agenda" },
+            {
+              href: "/painel/configuracoes/adm",
+              label: "Meu perfil",
+              icon: "config",
+            },
+          ]
+        : [];
+
+  const mostrarConfigLoja =
+    (isAdmin && !isSuperAdmin) || (isSuperAdmin && temBarbeariaSelecionada);
+
+  const configSubs: NavSubItem[] = mostrarConfigLoja
     ? [
         {
           href: "/painel/configuracoes/barbearia",
@@ -143,14 +175,31 @@ export function PainelShell({
         },
         {
           href: "/painel/configuracoes/adm",
-          label: "Dados do administrador",
+          label: isSuperAdmin
+            ? "Meu perfil"
+            : "Dados do administrador",
         },
       ]
-    : [];
+    : isSuperAdmin
+      ? [
+          {
+            href: "/painel/configuracoes/adm",
+            label: "Meu perfil",
+          },
+        ]
+      : [];
+
+  const homeHref = isSuperAdmin ? "/painel/dashboard" : "/painel/home";
 
   const fundoCss = cssFundoPainel(
     fundoPainelUrl ? fundoPainelUrl : "nenhum",
   );
+
+  const navWidth = !showBarbeariaNav
+    ? "0px"
+    : recolhido
+      ? "4.75rem"
+      : "17.5rem";
 
   return (
     <div
@@ -159,6 +208,7 @@ export function PainelShell({
       style={{
         ...estiloTemaMarca(temaMarca, temaCores),
         ["--painel-fundo" as string]: fundoCss,
+        ["--painel-nav-w" as string]: navWidth,
       }}
     >
       <div
@@ -193,8 +243,8 @@ export function PainelShell({
           >
             {recolhido ? (
               <Link
-                href="/painel/home"
-                onClick={() => marcarNavPendente("/painel/home")}
+                href={homeHref}
+                onClick={() => marcarNavPendente(homeHref)}
                 className="hidden items-center justify-center md:flex"
                 aria-label="The Barber Hub"
                 title="The Barber Hub"
@@ -210,12 +260,20 @@ export function PainelShell({
               </Link>
             ) : (
               <BrandLogo
-                href="/painel/home"
+                href={homeHref}
                 className="h-[5.75rem] w-auto max-w-[260px] object-contain"
                 priority
               />
             )}
           </div>
+
+          {isSuperAdmin ? (
+            <SeletorBarbearia
+              barbearias={barbearias}
+              selecionadaId={barbeariaSelecionadaId}
+              recolhido={recolhido}
+            />
+          ) : null}
 
           <button
             type="button"
@@ -235,7 +293,7 @@ export function PainelShell({
           >
             {navItems.map((item) => {
               const active =
-                item.href === "/painel/home"
+                item.href === "/painel/home" || item.href === "/painel/dashboard"
                   ? pathname === item.href
                   : pathname.startsWith(item.href);
               return (
@@ -255,7 +313,7 @@ export function PainelShell({
               );
             })}
 
-            {isAdmin ? (
+            {isAdmin && configSubs.length > 0 ? (
               <div className={recolhido ? "md:w-full md:flex md:justify-center" : ""}>
                 {recolhido ? (
                   <button
@@ -412,6 +470,16 @@ function NavIcon({ name }: { name: NavIconName }) {
     "aria-hidden": true,
   };
 
+  if (name === "dashboard") {
+    return (
+      <svg {...common}>
+        <rect x="3" y="3" width="7" height="9" rx="1" />
+        <rect x="14" y="3" width="7" height="5" rx="1" />
+        <rect x="14" y="12" width="7" height="9" rx="1" />
+        <rect x="3" y="16" width="7" height="5" rx="1" />
+      </svg>
+    );
+  }
   if (name === "home") {
     return (
       <svg {...common}>
@@ -430,6 +498,18 @@ function NavIcon({ name }: { name: NavIconName }) {
       </svg>
     );
   }
+  if (name === "servicos") {
+    return (
+      <svg {...common}>
+        <path d="M8 6h13" />
+        <path d="M8 12h13" />
+        <path d="M8 18h13" />
+        <path d="M3 6h.01" />
+        <path d="M3 12h.01" />
+        <path d="M3 18h.01" />
+      </svg>
+    );
+  }
   if (name === "tema") {
     return (
       <svg {...common}>
@@ -443,6 +523,19 @@ function NavIcon({ name }: { name: NavIconName }) {
       <svg {...common}>
         <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
         <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+      </svg>
+    );
+  }
+  if (name === "agenda") {
+    return (
+      <svg {...common}>
+        <rect x="3" y="5" width="18" height="16" rx="2" />
+        <path d="M3 10h18" />
+        <path d="M8 3v4" />
+        <path d="M16 3v4" />
+        <path d="M8 14h.01" />
+        <path d="M12 14h.01" />
+        <path d="M16 14h.01" />
       </svg>
     );
   }

@@ -1,6 +1,10 @@
 import { GerarConviteFuncionario } from "@/components/convites/gerar-convite-funcionario";
 import { LinkCopiavel } from "@/components/publico/link-copiavel";
 import { linkPublicoBarbearia } from "@/lib/app-url";
+import {
+  podeGerirBarbearia,
+  requireBarbeariaAtiva,
+} from "@/lib/auth/barbearia-contexto";
 import { requirePagamentoAtivo } from "@/lib/auth/require-pagamento-ativo";
 import { requireUsuario } from "@/lib/auth/require-usuario";
 import { createClient } from "@/lib/supabase/server";
@@ -9,17 +13,18 @@ import { redirect } from "next/navigation";
 export default async function LinksPage() {
   const usuario = await requireUsuario();
 
-  if (usuario.papel !== "admin" || !usuario.barbearia_id) {
+  if (!podeGerirBarbearia(usuario)) {
     redirect("/painel/home");
   }
 
+  const barbeariaId = await requireBarbeariaAtiva(usuario);
   await requirePagamentoAtivo(usuario);
 
   const supabase = await createClient();
   const { data } = await supabase
     .from("barbearias")
     .select("slug")
-    .eq("id", usuario.barbearia_id)
+    .eq("id", barbeariaId)
     .maybeSingle();
 
   const slug = data?.slug ?? "";

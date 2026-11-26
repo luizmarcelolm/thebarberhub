@@ -3,7 +3,14 @@ import type { Barbearia, Usuario } from "@/lib/types";
 
 export type MembroPublico = Pick<
   Usuario,
-  "id" | "nome" | "slug" | "idade" | "resumo" | "foto_url" | "barbearia_id"
+  | "id"
+  | "nome"
+  | "slug"
+  | "idade"
+  | "resumo"
+  | "foto_url"
+  | "telefone"
+  | "barbearia_id"
 >;
 
 export type BarbeariaPublica = Pick<
@@ -15,14 +22,27 @@ export type BarbeariaPublica = Pick<
   | "foto_url"
   | "sobre"
   | "whatsapp"
+  | "endereco_rua"
+  | "endereco_numero"
+  | "endereco_bairro"
+  | "endereco_cidade"
+  | "email"
+  | "instagram"
+  | "facebook"
+  | "tiktok"
+  | "youtube"
   | "tema_marca"
   | "tema_cores"
+  | "fundo_painel"
+  | "logo_moldura"
 >;
 
 function apareceNaPaginaPublica(u: {
   papel: string;
   aparece_na_equipe: boolean;
+  pausado?: boolean;
 }) {
+  if (u.pausado) return false;
   return u.papel === "funcionario" || u.aparece_na_equipe;
 }
 
@@ -33,7 +53,7 @@ export async function getBarbeariaPublicaPorSlug(
   const { data: barbearia } = await admin
     .from("barbearias")
     .select(
-      "id, nome, slug, logo_url, foto_url, sobre, whatsapp, tema_marca, tema_cores",
+      "id, nome, slug, logo_url, foto_url, sobre, whatsapp, endereco_rua, endereco_numero, endereco_bairro, endereco_cidade, email, instagram, facebook, tiktok, youtube, tema_marca, tema_cores, fundo_painel, logo_moldura",
     )
     .eq("slug", slug)
     .maybeSingle();
@@ -43,26 +63,41 @@ export async function getBarbeariaPublicaPorSlug(
   const { data: usuarios } = await admin
     .from("usuarios")
     .select(
-      "id, nome, slug, idade, resumo, foto_url, barbearia_id, papel, aparece_na_equipe",
+      "id, nome, slug, idade, resumo, foto_url, barbearia_id, papel, aparece_na_equipe, pausado",
     )
     .eq("barbearia_id", barbearia.id)
     .order("nome", { ascending: true });
 
   const membros = ((usuarios ?? []) as Array<
-    MembroPublico & { papel: string; aparece_na_equipe: boolean }
+    Omit<MembroPublico, "telefone"> & {
+      papel: string;
+      aparece_na_equipe: boolean;
+      pausado: boolean;
+    }
   >)
     .filter(apareceNaPaginaPublica)
-    .map(({ id, nome, slug: membroSlug, idade, resumo, foto_url, barbearia_id }) => ({
-      id,
-      nome,
-      slug: membroSlug,
-      idade,
-      resumo,
-      foto_url,
-      barbearia_id,
-    }));
+    .map(
+      ({
+        id,
+        nome,
+        slug: membroSlug,
+        idade,
+        resumo,
+        foto_url,
+        barbearia_id,
+      }) => ({
+        id,
+        nome,
+        slug: membroSlug,
+        idade,
+        resumo,
+        foto_url,
+        telefone: null,
+        barbearia_id,
+      }),
+    );
 
-  return { barbearia, membros };
+  return { barbearia: barbearia as BarbeariaPublica, membros };
 }
 
 export async function getMembroPublicoPorSlugs(
@@ -70,15 +105,14 @@ export async function getMembroPublicoPorSlugs(
   membroSlug: string,
 ): Promise<{
   membro: MembroPublico;
-  barbearia: Pick<
-    BarbeariaPublica,
-    "nome" | "slug" | "whatsapp" | "tema_marca" | "tema_cores" | "logo_url"
-  >;
+  barbearia: BarbeariaPublica;
 } | null> {
   const admin = createAdminClient();
   const { data: barbearia } = await admin
     .from("barbearias")
-    .select("id, nome, slug, whatsapp, tema_marca, tema_cores, logo_url")
+    .select(
+      "id, nome, slug, logo_url, foto_url, sobre, whatsapp, endereco_rua, endereco_numero, endereco_bairro, endereco_cidade, email, instagram, facebook, tiktok, youtube, tema_marca, tema_cores, fundo_painel, logo_moldura",
+    )
     .eq("slug", barbeariaSlug)
     .maybeSingle();
 
@@ -87,7 +121,7 @@ export async function getMembroPublicoPorSlugs(
   const { data: usuario } = await admin
     .from("usuarios")
     .select(
-      "id, nome, slug, idade, resumo, foto_url, barbearia_id, papel, aparece_na_equipe",
+      "id, nome, slug, idade, resumo, foto_url, barbearia_id, papel, aparece_na_equipe, pausado",
     )
     .eq("barbearia_id", barbearia.id)
     .eq("slug", membroSlug)
@@ -104,15 +138,9 @@ export async function getMembroPublicoPorSlugs(
       idade: usuario.idade,
       resumo: usuario.resumo,
       foto_url: usuario.foto_url,
+      telefone: null,
       barbearia_id: usuario.barbearia_id,
     },
-    barbearia: {
-      nome: barbearia.nome,
-      slug: barbearia.slug,
-      whatsapp: barbearia.whatsapp,
-      tema_marca: barbearia.tema_marca,
-      tema_cores: barbearia.tema_cores,
-      logo_url: barbearia.logo_url,
-    },
+    barbearia: barbearia as BarbeariaPublica,
   };
 }
