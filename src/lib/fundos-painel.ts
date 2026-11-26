@@ -88,7 +88,7 @@ export function cssFundoPainel(valor: string | null | undefined): string {
 export function resolverFundoPainelUrl(
   valor: string | null | undefined,
 ): string | null {
-  if (isFundoPainelNenhum(valor)) return null;
+  if (isFundoPainelNenhum(valor) || !valor) return null;
   if (isFundoPainelPresetId(valor)) {
     return FUNDOS_PAINEL.find((f) => f.id === valor)?.src ?? null;
   }

@@ -188,10 +188,7 @@ export function TemaForm({
           }}
           className="space-y-6"
         >
-          <TemaMarcaPicker
-            value={temaMarca === "personalizado" ? "classico" : temaMarca}
-            onChange={setTemaMarca}
-          />
+          <TemaMarcaPicker value={temaMarca} onChange={setTemaMarca} />
 
           {stateTema.error ? (
             <p className="text-center text-sm font-medium text-[var(--danger)]">
