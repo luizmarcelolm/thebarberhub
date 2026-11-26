@@ -1,3 +1,4 @@
+import { isSessaoInvalida } from "@/lib/auth/auth-errors";
 import { createClient } from "@/lib/supabase/server";
 import type { Usuario } from "@/lib/types";
 import { cache } from "react";
@@ -5,10 +6,17 @@ import { cache } from "react";
 /** Uma chamada por request (dedupe entre layout e páginas). */
 export const getUsuarioAtual = cache(async (): Promise<Usuario | null> => {
   const supabase = await createClient();
-  const {
-    data: { user },
-  } = await supabase.auth.getUser();
 
+  const { data: authData, error: authError } = await supabase.auth.getUser();
+
+  if (authError) {
+    if (isSessaoInvalida(authError)) {
+      await supabase.auth.signOut();
+    }
+    return null;
+  }
+
+  const user = authData.user;
   if (!user) return null;
 
   const { data, error } = await supabase
@@ -19,6 +27,11 @@ export const getUsuarioAtual = cache(async (): Promise<Usuario | null> => {
     .eq("id", user.id)
     .maybeSingle();
 
-  if (error || !data) return null;
+  if (error || !data) {
+    // Auth sem linha em usuarios — encerra sessão uma vez só (sem 2º getUser).
+    await supabase.auth.signOut();
+    return null;
+  }
+
   return data as Usuario;
 });

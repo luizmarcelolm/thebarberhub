@@ -18,18 +18,19 @@ export default async function EquipePage() {
     redirect("/painel");
   }
 
-  // requirePagamentoAtivo usa cache do layout — sem query extra
   await requirePagamentoAtivo(usuario);
 
-  const membros = await listarEquipe(usuario.barbearia_id);
-
   const supabase = await createClient();
-  const { data: barbearia } = await supabase
-    .from("barbearias")
-    .select("slug")
-    .eq("id", usuario.barbearia_id)
-    .maybeSingle();
-  const barbeariaSlug = barbearia?.slug ?? "";
+  const [membros, barbeariaRes] = await Promise.all([
+    listarEquipe(usuario.barbearia_id),
+    supabase
+      .from("barbearias")
+      .select("slug")
+      .eq("id", usuario.barbearia_id)
+      .maybeSingle(),
+  ]);
+
+  const barbeariaSlug = barbeariaRes.data?.slug ?? "";
   const urlBarbearia =
     usuario.papel === "admin" && barbeariaSlug
       ? linkPublicoBarbearia(barbeariaSlug)

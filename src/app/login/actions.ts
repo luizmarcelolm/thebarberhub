@@ -44,17 +44,20 @@ export async function login(
   }
 
   const usuario = await getUsuarioAtual();
-  if (usuario) {
-    const pagamento = await getPagamentoBarbearia(usuario);
-    if (pagamento.status === "bloqueado") {
-      redirect("/painel/bloqueado?from=login");
-    }
-    if (usuario.papel === "admin" || usuario.papel === "funcionario") {
-      redirect("/painel/equipe");
-    }
+  if (!usuario) {
+    redirect("/painel");
   }
 
-  redirect("/painel");
+  if (usuario.papel === "super_admin") {
+    redirect("/painel");
+  }
+
+  const pagamento = await getPagamentoBarbearia(usuario);
+  if (pagamento.status === "bloqueado") {
+    redirect("/painel/bloqueado?from=login");
+  }
+
+  redirect("/painel/equipe");
 }
 
 export async function logout() {

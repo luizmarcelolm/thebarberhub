@@ -28,12 +28,28 @@ export default async function ConfiguracoesPage() {
   let urlMembro = "";
 
   if (usuario.barbearia_id) {
-    const { data } = await supabase
-      .from("barbearias")
-      .select("*")
-      .eq("id", usuario.barbearia_id)
-      .maybeSingle();
-    barbearia = data as Barbearia | null;
+    const precisaConvites = usuario.papel === "admin";
+    const [barbeariaRes, convitesRes] = await Promise.all([
+      supabase
+        .from("barbearias")
+        .select("*")
+        .eq("id", usuario.barbearia_id)
+        .maybeSingle(),
+      precisaConvites
+        ? supabase
+            .from("convites")
+            .select("*")
+            .eq("barbearia_id", usuario.barbearia_id)
+            .is("usado_em", null)
+            .gt("expira_em", new Date().toISOString())
+            .order("criado_em", { ascending: false })
+        : Promise.resolve({ data: null }),
+    ]);
+
+    barbearia = barbeariaRes.data as Barbearia | null;
+    if (precisaConvites) {
+      convites = (convitesRes.data ?? []) as Convite[];
+    }
 
     if (barbearia) {
       urlBarbearia = linkPublicoBarbearia(barbearia.slug);
@@ -43,17 +59,6 @@ export default async function ConfiguracoesPage() {
         urlMembro = linkPublicoMembro(barbearia.slug, usuario.slug);
       }
     }
-  }
-
-  if (usuario.papel === "admin" && usuario.barbearia_id) {
-    const { data } = await supabase
-      .from("convites")
-      .select("*")
-      .eq("barbearia_id", usuario.barbearia_id)
-      .is("usado_em", null)
-      .gt("expira_em", new Date().toISOString())
-      .order("criado_em", { ascending: false });
-    convites = (data ?? []) as Convite[];
   }
 
   return (

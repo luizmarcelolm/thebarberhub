@@ -4,7 +4,6 @@ import { getUsuarioAtual } from "@/lib/auth/get-usuario";
 import {
   expiraEm24Horas,
   gerarTokenConvite,
-  limparConvitesInvalidos,
   linkDoConvite,
 } from "@/lib/convites";
 import { createClient } from "@/lib/supabase/server";
@@ -20,8 +19,6 @@ export async function gerarConviteAdmin(): Promise<GerarConviteState> {
   if (!usuario || usuario.papel !== "super_admin") {
     return { error: "Apenas o super admin pode convidar donos de barbearia.", link: null };
   }
-
-  await limparConvitesInvalidos();
 
   const token = gerarTokenConvite();
   const supabase = await createClient();
@@ -53,8 +50,6 @@ export async function gerarConviteFuncionario(
       link: null,
     };
   }
-
-  await limparConvitesInvalidos();
 
   const podeVerTodos = formData.get("pode_ver_todos") === "on";
   const token = gerarTokenConvite();
