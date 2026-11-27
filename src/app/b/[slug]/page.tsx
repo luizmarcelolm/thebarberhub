@@ -84,6 +84,7 @@ export default async function BarbeariaPublicaPage({ params }: Props) {
             equipe={{
               tipo: "publico",
               membros,
+              whatsapp: barbearia.whatsapp,
               vazia: "Equipe em breve.",
             }}
           />

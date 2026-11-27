@@ -9,10 +9,16 @@ type ServicoCardProps = {
 
 export function ServicoCard({ item, comImagem = false }: ServicoCardProps) {
   return (
-    <article className="surface flex w-[11.5rem] flex-col overflow-hidden p-3 transition hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--line))] sm:w-[13rem]">
+    <article
+      className={`surface flex flex-col overflow-hidden transition hover:border-[color-mix(in_srgb,var(--accent)_45%,var(--line))] ${
+        comImagem
+          ? "w-[9.25rem] p-2.5 sm:w-[10.25rem]"
+          : "w-[11.5rem] p-3 sm:w-[13rem]"
+      }`}
+    >
       {comImagem ? (
         item.imagem_url ? (
-          <div className="aspect-square w-full shrink-0 overflow-hidden rounded-xl bg-[var(--line)]">
+          <div className="aspect-square w-full shrink-0 overflow-hidden rounded-lg bg-[var(--line)]">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img
               src={item.imagem_url}
@@ -21,7 +27,7 @@ export function ServicoCard({ item, comImagem = false }: ServicoCardProps) {
             />
           </div>
         ) : (
-          <div className="flex aspect-square w-full shrink-0 items-center justify-center rounded-xl bg-[color-mix(in_srgb,var(--line)_70%,transparent)] text-xs text-[var(--muted)]">
+          <div className="flex aspect-square w-full shrink-0 items-center justify-center rounded-lg bg-[color-mix(in_srgb,var(--line)_70%,transparent)] text-[11px] text-[var(--muted)]">
             Sem foto
           </div>
         )
@@ -29,18 +35,32 @@ export function ServicoCard({ item, comImagem = false }: ServicoCardProps) {
 
       <div
         className={`flex min-h-0 flex-1 flex-col text-center ${
-          comImagem ? "mt-3" : "items-center justify-center py-2"
+          comImagem ? "mt-2" : "items-center justify-center py-2"
         }`}
       >
-        <h3 className="line-clamp-2 font-display text-sm font-semibold leading-snug tracking-tight text-[var(--ink)] sm:text-[15px]">
+        <h3
+          className={`line-clamp-2 font-display font-semibold leading-snug tracking-tight text-[var(--ink)] ${
+            comImagem ? "text-[13px] sm:text-sm" : "text-sm sm:text-[15px]"
+          }`}
+        >
           {item.nome}
         </h3>
         {item.descricao ? (
-          <p className="mt-1.5 line-clamp-3 text-[13px] leading-relaxed text-[color-mix(in_srgb,var(--ink)_82%,var(--ink-soft))]">
+          <p
+            className={`leading-relaxed text-[color-mix(in_srgb,var(--ink)_82%,var(--ink-soft))] ${
+              comImagem
+                ? "mt-1 line-clamp-2 text-[11px]"
+                : "mt-1.5 line-clamp-3 text-[13px]"
+            }`}
+          >
             {item.descricao}
           </p>
         ) : null}
-        <p className="mt-2 text-sm font-semibold tabular-nums text-[color-mix(in_srgb,var(--accent)_40%,var(--ink)_60%)]">
+        <p
+          className={`font-semibold tabular-nums text-[color-mix(in_srgb,var(--accent)_40%,var(--ink)_60%)] ${
+            comImagem ? "mt-1.5 text-[13px]" : "mt-2 text-sm"
+          }`}
+        >
           {formatarPreco(item.preco)}
         </p>
       </div>

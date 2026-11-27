@@ -27,7 +27,7 @@ export function ListaConvites({ convites }: ListaConvitesProps) {
         return (
           <li
             key={convite.id}
-            className="rounded-lg border border-[var(--line)] bg-white p-3"
+            className="rounded-lg border border-[var(--line)] bg-[var(--paper-elevated)] p-3"
           >
             <div className="flex flex-wrap items-center justify-between gap-2">
               <div>

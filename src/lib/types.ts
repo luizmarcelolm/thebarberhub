@@ -56,6 +56,8 @@ export type Barbearia = {
   youtube: string | null;
   outras_redes: string | null;
   pago_ate: string | null;
+  /** Valor mensal cobrado pela plataforma. */
+  mensalidade: number;
   tema_marca: TemaMarcaId;
   tema_cores: TemaCoresCustom | null;
   /** Id do preset ou URL customizada. */
@@ -90,6 +92,10 @@ export type Agendamento = {
   data_hora: string;
   servico_id: string | null;
   servico_nome: string | null;
+  /** Valor cobrado (serviço ou avulso). */
+  valor: number | null;
+  /** true = cliente sem horário marcado (walk-in). */
+  sem_agendamento: boolean;
   status: StatusAgendamento;
   criado_em: string;
   atualizado_em: string;

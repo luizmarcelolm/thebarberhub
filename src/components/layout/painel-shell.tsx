@@ -72,11 +72,17 @@ export function PainelShell({
   const [recolhido, setRecolhido] = useState(false);
   const [navPendente, setNavPendente] = useState(false);
   const configAbertaPorRota = pathname.startsWith("/painel/configuracoes");
+  const agendaAbertaPorRota = pathname.startsWith("/painel/agenda");
   const [configAberta, setConfigAberta] = useState(configAbertaPorRota);
+  const [agendaAberta, setAgendaAberta] = useState(agendaAbertaPorRota);
 
   useEffect(() => {
     if (configAbertaPorRota) setConfigAberta(true);
   }, [configAbertaPorRota]);
+
+  useEffect(() => {
+    if (agendaAbertaPorRota) setAgendaAberta(true);
+  }, [agendaAbertaPorRota]);
 
   useEffect(() => {
     setNavPendente(false);
@@ -133,6 +139,12 @@ export function PainelShell({
     setConfigAberta(true);
   }
 
+  function abrirAgendaNoMenu() {
+    setRecolhido(false);
+    persistirRecolhido(false);
+    setAgendaAberta(true);
+  }
+
   const temBarbeariaSelecionada = Boolean(barbeariaSelecionadaId);
 
   const navItensLoja: NavItem[] = [
@@ -144,18 +156,45 @@ export function PainelShell({
     { href: "/painel/links", label: "Gerar link", icon: "links" },
   ];
 
+  const agendaSubs: NavSubItem[] = isFuncionario
+    ? [
+        { href: "/painel/agenda", label: "Com agendamento" },
+        { href: "/painel/agenda/avulso", label: "Sem agendamento" },
+      ]
+    : [];
+
   const navItems: NavItem[] = isSuperAdmin
     ? [
         { href: "/painel/dashboard", label: "Dashboard", icon: "dashboard" },
-        ...(temBarbeariaSelecionada ? navItensLoja : []),
+        ...(temBarbeariaSelecionada
+          ? [
+              {
+                href: "/painel/faturamento",
+                label: "Faturamento",
+                icon: "dashboard" as const,
+              },
+              ...navItensLoja,
+            ]
+          : []),
       ]
     : isAdmin
-      ? navItensLoja
+      ? [
+          {
+            href: "/painel/dashboard",
+            label: "Dashboard",
+            icon: "dashboard",
+          },
+          ...navItensLoja,
+        ]
       : isFuncionario
         ? [
+            {
+              href: "/painel/dashboard",
+              label: "Dashboard",
+              icon: "dashboard",
+            },
             { href: "/painel/home", label: "Home", icon: "home" },
             { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
-            { href: "/painel/agenda", label: "Agenda", icon: "agenda" },
             {
               href: "/painel/configuracoes/adm",
               label: "Meu perfil",
@@ -163,6 +202,7 @@ export function PainelShell({
             },
           ]
         : [];
+
 
   const mostrarConfigLoja =
     (isAdmin && !isSuperAdmin) || (isSuperAdmin && temBarbeariaSelecionada);
@@ -189,7 +229,7 @@ export function PainelShell({
         ]
       : [];
 
-  const homeHref = isSuperAdmin ? "/painel/dashboard" : "/painel/home";
+  const homeHref = isAdmin || isFuncionario ? "/painel/dashboard" : "/painel/home";
 
   const fundoCss = cssFundoPainel(
     fundoPainelUrl ? fundoPainelUrl : "nenhum",
@@ -312,6 +352,63 @@ export function PainelShell({
                 </Link>
               );
             })}
+
+            {isFuncionario && agendaSubs.length > 0 ? (
+              <div className={recolhido ? "md:w-full md:flex md:justify-center" : ""}>
+                {recolhido ? (
+                  <button
+                    type="button"
+                    onClick={abrirAgendaNoMenu}
+                    title="Agenda"
+                    aria-label="Abrir Agenda"
+                    className={navClass(agendaAbertaPorRota, true)}
+                  >
+                    <NavIcon name="agenda" />
+                  </button>
+                ) : (
+                  <>
+                    <button
+                      type="button"
+                      onClick={() => setAgendaAberta((v) => !v)}
+                      className={`${navClass(agendaAbertaPorRota, false)} w-full`}
+                      aria-expanded={agendaAberta}
+                    >
+                      <NavIcon name="agenda" />
+                      <span className="flex-1 text-left">Agenda</span>
+                      <span
+                        className={`transition ${agendaAberta ? "rotate-90" : ""}`}
+                      >
+                        <ChevronIcon direction="right" />
+                      </span>
+                    </button>
+                    {agendaAberta ? (
+                      <div className="mt-1 ml-4 space-y-1 border-l border-[var(--line)] pl-3">
+                        {agendaSubs.map((sub) => {
+                          const ativo =
+                            sub.href === "/painel/agenda"
+                              ? pathname === "/painel/agenda"
+                              : pathname.startsWith(sub.href);
+                          return (
+                            <Link
+                              key={sub.href}
+                              href={sub.href}
+                              onClick={() => marcarNavPendente(sub.href)}
+                              className={`block rounded-lg px-3 py-2 text-sm font-medium transition ${
+                                ativo
+                                  ? "bg-[color-mix(in_srgb,var(--accent)_16%,transparent)] text-[var(--ink)]"
+                                  : "text-[var(--ink-soft)] hover:bg-[color-mix(in_srgb,var(--accent)_10%,transparent)] hover:text-[var(--ink)]"
+                              }`}
+                            >
+                              {sub.label}
+                            </Link>
+                          );
+                        })}
+                      </div>
+                    ) : null}
+                  </>
+                )}
+              </div>
+            ) : null}
 
             {isAdmin && configSubs.length > 0 ? (
               <div className={recolhido ? "md:w-full md:flex md:justify-center" : ""}>

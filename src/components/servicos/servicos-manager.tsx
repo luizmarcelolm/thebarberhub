@@ -27,7 +27,15 @@ type ServicosManagerProps = {
 
 export function ServicosManager({ servicos }: ServicosManagerProps) {
   const [categoria, setCategoria] = useState<CategoriaServico>("cortes");
-  const itens = servicos.filter((s) => s.categoria === categoria);
+  const [busca, setBusca] = useState("");
+  const itens = servicos.filter((s) => {
+    if (s.categoria !== categoria) return false;
+    const q = busca.trim().toLowerCase();
+    if (!q) return true;
+    return s.nome.toLowerCase().includes(q);
+  });
+  const totalCategoria = servicos.filter((s) => s.categoria === categoria)
+    .length;
 
   return (
     <div>
@@ -38,7 +46,10 @@ export function ServicosManager({ servicos }: ServicosManagerProps) {
             <button
               key={cat.id}
               type="button"
-              onClick={() => setCategoria(cat.id)}
+              onClick={() => {
+                setCategoria(cat.id);
+                setBusca("");
+              }}
               className={`rounded-full px-4 py-2 text-xs font-semibold uppercase tracking-[0.12em] transition ${
                 ativo
                   ? "text-[var(--on-accent)]"
@@ -52,14 +63,27 @@ export function ServicosManager({ servicos }: ServicosManagerProps) {
         })}
       </div>
 
-      <p className="muted mt-4 text-sm">
-        {categoria === "cortes"
-          ? "Cortes e barba — aparecem na aba Serviços da Home."
-          : "Produtos à venda — você pode adicionar imagem. Aparecem na aba Produtos."}
-      </p>
-
       <div className="mt-6">
-        <ListaEditavel itens={itens} comImagem={categoria === "produtos"} />
+        <div className="mb-3">
+          <label htmlFor="busca-servico" className="sr-only">
+            Pesquisar por nome
+          </label>
+          <input
+            id="busca-servico"
+            type="search"
+            value={busca}
+            onChange={(e) => setBusca(e.target.value)}
+            placeholder="Pesquisar por nome…"
+            className="input-field w-full"
+          />
+        </div>
+        <ListaEditavel
+          itens={itens}
+          comImagem={categoria === "produtos"}
+          totalCategoria={totalCategoria}
+          buscando={Boolean(busca.trim())}
+          maxAltura={categoria === "produtos" ? "max-h-[16rem]" : "max-h-[22rem]"}
+        />
         <FormNovoItem
           key={categoria}
           categoria={categoria}
@@ -73,24 +97,36 @@ export function ServicosManager({ servicos }: ServicosManagerProps) {
 function ListaEditavel({
   itens,
   comImagem,
+  totalCategoria,
+  buscando,
+  maxAltura,
 }: {
   itens: Servico[];
   comImagem: boolean;
+  totalCategoria: number;
+  buscando: boolean;
+  maxAltura: string;
 }) {
   if (itens.length === 0) {
     return (
       <p className="mb-6 text-sm text-[var(--muted)]">
-        Nenhum item ainda. Adicione o primeiro abaixo.
+        {buscando && totalCategoria > 0
+          ? "Nenhum item encontrado com esse nome."
+          : "Nenhum item ainda. Adicione o primeiro abaixo."}
       </p>
     );
   }
 
   return (
-    <ul className="mb-8 divide-y divide-[var(--line)] border-y border-[var(--line)]">
-      {itens.map((item) => (
-        <ItemEditavel key={item.id} item={item} comImagem={comImagem} />
-      ))}
-    </ul>
+    <div
+      className={`mb-8 overflow-y-auto overscroll-contain border-y border-[var(--line)] pr-1 scrollbar-tema ${maxAltura}`}
+    >
+      <ul className="divide-y divide-[var(--line)]">
+        {itens.map((item) => (
+          <ItemEditavel key={item.id} item={item} comImagem={comImagem} />
+        ))}
+      </ul>
+    </div>
   );
 }
 
@@ -195,10 +231,10 @@ function ItemEditavel({
             <img
               src={item.imagem_url}
               alt=""
-              className="size-14 shrink-0 rounded-lg object-cover ring-1 ring-[var(--line)] sm:size-16"
+              className="size-11 shrink-0 rounded-lg object-cover ring-1 ring-[var(--line)] sm:size-12"
             />
           ) : (
-            <div className="flex size-14 shrink-0 items-center justify-center rounded-lg bg-[var(--line)] text-xs text-[var(--muted)] sm:size-16">
+            <div className="flex size-11 shrink-0 items-center justify-center rounded-lg bg-[var(--line)] text-xs text-[var(--muted)] sm:size-12">
               —
             </div>
           )

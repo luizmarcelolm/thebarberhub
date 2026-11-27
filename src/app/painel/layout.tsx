@@ -4,7 +4,10 @@ import { getBarbeariaAtivaId } from "@/lib/auth/barbearia-contexto";
 import { getPagamentoBarbearia } from "@/lib/auth/get-pagamento-barbearia";
 import { requireUsuario } from "@/lib/auth/require-usuario";
 import { createClient } from "@/lib/supabase/server";
-import { resolverFundoPainelUrl } from "@/lib/fundos-painel";
+import {
+  FUNDO_SUPER_ADMIN,
+  resolverFundoPainelUrl,
+} from "@/lib/fundos-painel";
 import { parseTemaCores, type TemaMarcaId } from "@/lib/temas-marca";
 
 export default async function PainelLayout({
@@ -30,7 +33,10 @@ export default async function PainelLayout({
 
   let temaMarca: TemaMarcaId | null = null;
   let temaCores = null as ReturnType<typeof parseTemaCores>;
-  let fundoPainelUrl: string | null = resolverFundoPainelUrl("atelier");
+  // Super admin: fundo fixo da plataforma (não herda o da loja).
+  let fundoPainelUrl: string | null = isSuperAdmin
+    ? FUNDO_SUPER_ADMIN
+    : resolverFundoPainelUrl("atelier");
   let barbearias: { id: string; nome: string }[] = [];
 
   if (isSuperAdmin) {
@@ -41,7 +47,7 @@ export default async function PainelLayout({
     barbearias = (data ?? []) as { id: string; nome: string }[];
   }
 
-  if (barbeariaAtivaId) {
+  if (barbeariaAtivaId && !isSuperAdmin) {
     const { data } = await supabase
       .from("barbearias")
       .select("tema_marca, tema_cores, fundo_painel")

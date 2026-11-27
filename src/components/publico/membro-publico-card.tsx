@@ -4,13 +4,16 @@ import type { MembroPublico } from "@/lib/publico";
 type MembroPublicoCardProps = {
   membro: MembroPublico;
   destaque?: boolean;
+  /** Contato público (em geral WhatsApp da barbearia). */
+  whatsapp?: string | null;
 };
 
 export function MembroPublicoCard({
   membro,
   destaque = false,
+  whatsapp,
 }: MembroPublicoCardProps) {
-  const wa = whatsappLink(membro.telefone);
+  const wa = whatsappLink(whatsapp ?? membro.telefone);
 
   return (
     <article
@@ -76,17 +79,17 @@ export function MembroPublicoCard({
       </div>
 
       {wa ? (
-        <div className={`mt-auto flex justify-end ${destaque ? "pt-6" : "pt-4"}`}>
+        <div className={`mt-auto ${destaque ? "pt-6" : "pt-4"}`}>
           <a
             href={wa}
             target="_blank"
             rel="noopener noreferrer"
-            className={`inline-flex items-center justify-center rounded-lg font-semibold uppercase tracking-[0.12em] text-[var(--on-accent)] transition hover:brightness-110 ${
-              destaque ? "px-5 py-2.5 text-sm" : "px-3 py-1.5 text-xs"
+            className={`inline-flex w-full items-center justify-center rounded-lg font-semibold uppercase tracking-[0.12em] text-[var(--on-accent)] transition hover:brightness-110 ${
+              destaque ? "px-5 py-3 text-sm" : "px-3 py-2.5 text-xs"
             }`}
             style={{ background: "var(--accent)" }}
           >
-            WhatsApp
+            Chamar no WhatsApp
           </a>
         </div>
       ) : null}

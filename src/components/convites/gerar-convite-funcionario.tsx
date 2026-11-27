@@ -39,7 +39,7 @@ export function GerarConviteFuncionario() {
       ) : null}
 
       {state.link ? (
-        <div className="rounded-lg border border-[var(--line)] bg-white p-3">
+        <div className="rounded-lg border border-[var(--line)] bg-[var(--paper-elevated)] p-3">
           <p className="text-xs font-medium text-[var(--muted)]">Link gerado</p>
           <div className="mt-2 flex flex-col gap-2 sm:flex-row sm:items-center">
             <code className="flex-1 break-all text-xs text-[var(--ink)]">

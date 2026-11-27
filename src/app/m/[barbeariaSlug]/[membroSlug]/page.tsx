@@ -1,9 +1,11 @@
 import { BarbeariaContato } from "@/components/publico/barbearia-contato";
 import { BarbeariaLogo } from "@/components/publico/barbearia-logo";
 import { MembroPublicoCard } from "@/components/publico/membro-publico-card";
+import { HomeAbas } from "@/components/servicos/home-abas";
 import { whatsappLink } from "@/lib/app-url";
 import { cssFundoPainel } from "@/lib/fundos-painel";
 import { getMembroPublicoPorSlugs } from "@/lib/publico";
+import { listarServicosPublico } from "@/lib/servicos";
 import { estiloTemaMarca, parseTemaCores } from "@/lib/temas-marca";
 import type { Metadata } from "next";
 import Link from "next/link";
@@ -29,6 +31,9 @@ export default async function MembroPublicoPage({ params }: Props) {
   if (!data) notFound();
 
   const { membro, barbearia } = data;
+  const servicos = await listarServicosPublico(barbearia.id);
+  const cortes = servicos.filter((s) => s.categoria === "cortes");
+  const produtos = servicos.filter((s) => s.categoria === "produtos");
   const wa = whatsappLink(barbearia.whatsapp);
   const cores = parseTemaCores(barbearia.tema_cores);
   const fundoCss = cssFundoPainel(barbearia.fundo_painel ?? "atelier");
@@ -80,13 +85,13 @@ export default async function MembroPublicoPage({ params }: Props) {
                 />
               ) : null}
 
-              <div className="relative z-10 flex min-h-[220px] flex-col items-center justify-center px-5 py-8 text-center sm:min-h-[280px] sm:px-10 sm:py-10">
-                <h1 className="max-w-xl font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
+              <div className="relative z-10 flex min-h-[220px] flex-col items-center justify-center px-5 py-8 sm:min-h-[280px] sm:px-10 sm:py-10">
+                <h1 className="max-w-xl text-center font-display text-3xl font-semibold tracking-tight text-white sm:text-4xl">
                   {barbearia.nome}
                 </h1>
 
                 {barbearia.sobre ? (
-                  <p className="mt-3 max-w-lg text-[15px] leading-relaxed text-white/80">
+                  <p className="mt-4 w-full max-w-lg text-justify font-serif text-[15px] leading-[1.75] tracking-[0.03em] text-white/85 hyphens-auto sm:text-base">
                     {barbearia.sobre}
                   </p>
                 ) : null}
@@ -115,14 +120,21 @@ export default async function MembroPublicoPage({ params }: Props) {
           </section>
         </div>
 
-        <section className="painel-moldura animate-enter-delayed mt-10 px-5 py-8 sm:px-8">
-          <h2 className="font-display text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
-            Profissional
-          </h2>
-          <div className="mx-auto mt-6 max-w-2xl">
-            <MembroPublicoCard membro={membro} destaque />
-          </div>
-        </section>
+        <HomeAbas
+          labelSobre="Profissional"
+          abasVisiveis={["sobre", "servicos", "produtos"]}
+          sobre={
+            <div className="mx-auto max-w-2xl">
+              <MembroPublicoCard
+                membro={membro}
+                destaque
+                whatsapp={barbearia.whatsapp}
+              />
+            </div>
+          }
+          cortes={cortes}
+          produtos={produtos}
+        />
 
         <BarbeariaContato
           rodape

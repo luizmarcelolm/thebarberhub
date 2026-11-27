@@ -26,9 +26,6 @@ export default async function ServicosPage() {
         <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
           Serviços
         </h1>
-        <p className="muted mt-2 max-w-md text-sm">
-          Organize cortes e produtos. Só o administrador pode editar.
-        </p>
 
         <div className="mt-8">
           <ServicosManager servicos={servicos} />

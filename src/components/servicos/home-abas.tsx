@@ -24,6 +24,7 @@ type EquipePainel = {
 type EquipePublica = {
   tipo: "publico";
   membros: MembroPublico[];
+  whatsapp?: string | null;
   vazia?: string;
 };
 
@@ -31,27 +32,51 @@ type HomeAbasProps = {
   sobre: ReactNode;
   cortes: Servico[];
   produtos: Servico[];
-  equipe: EquipePainel | EquipePublica;
+  equipe?: EquipePainel | EquipePublica | null;
+  /** Quais abas mostrar. Padrão: todas. */
+  abasVisiveis?: AbaId[];
+  /** Rótulo da aba "sobre" (ex.: Profissional). */
+  labelSobre?: string;
+  abaInicial?: AbaId;
 };
 
-const ABAS: { id: AbaId; label: string }[] = [
+const ABAS_TODAS: { id: AbaId; label: string }[] = [
   { id: "sobre", label: "Sobre" },
   { id: "servicos", label: "Serviços" },
   { id: "produtos", label: "Produtos" },
   { id: "equipe", label: "Equipe" },
 ];
 
-export function HomeAbas({ sobre, cortes, produtos, equipe }: HomeAbasProps) {
-  const [aba, setAba] = useState<AbaId>("sobre");
+export function HomeAbas({
+  sobre,
+  cortes,
+  produtos,
+  equipe = null,
+  abasVisiveis,
+  labelSobre = "Sobre",
+  abaInicial = "sobre",
+}: HomeAbasProps) {
+  const abas = ABAS_TODAS.filter((item) => {
+    if (abasVisiveis && !abasVisiveis.includes(item.id)) return false;
+    if (item.id === "equipe" && !equipe) return false;
+    return true;
+  }).map((item) =>
+    item.id === "sobre" ? { ...item, label: labelSobre } : item,
+  );
+
+  const inicial = abas.some((a) => a.id === abaInicial)
+    ? abaInicial
+    : (abas[0]?.id ?? "sobre");
+  const [aba, setAba] = useState<AbaId>(inicial);
 
   return (
     <div className="mx-auto mt-6 w-full max-w-6xl sm:mt-8">
       <div
         className="flex flex-wrap items-center justify-center gap-2 border-b border-[var(--line)] pb-3"
         role="tablist"
-        aria-label="Seções da barbearia"
+        aria-label="Seções"
       >
-        {ABAS.map((item) => {
+        {abas.map((item) => {
           const ativo = item.id === aba;
           return (
             <button
@@ -77,7 +102,7 @@ export function HomeAbas({ sobre, cortes, produtos, equipe }: HomeAbasProps) {
         {aba === "sobre" ? sobre : null}
         {aba === "servicos" ? <ListaServicos itens={cortes} /> : null}
         {aba === "produtos" ? <GradeProdutos itens={produtos} /> : null}
-        {aba === "equipe" ? <PainelEquipe equipe={equipe} /> : null}
+        {aba === "equipe" && equipe ? <PainelEquipe equipe={equipe} /> : null}
       </div>
     </div>
   );
@@ -100,7 +125,11 @@ function PainelEquipe({ equipe }: { equipe: EquipePainel | EquipePublica }) {
     return (
       <div className="mx-auto grid w-full gap-4 sm:grid-cols-2 xl:grid-cols-3">
         {equipe.membros.map((membro) => (
-          <MembroPublicoCard key={membro.id} membro={membro} />
+          <MembroPublicoCard
+            key={membro.id}
+            membro={membro}
+            whatsapp={equipe.whatsapp}
+          />
         ))}
       </div>
     );
@@ -162,7 +191,7 @@ function GradeProdutos({ itens }: { itens: Servico[] }) {
   }
 
   return (
-    <div className="mx-auto grid max-w-[56rem] grid-cols-2 justify-items-center gap-4 sm:grid-cols-3 lg:grid-cols-4">
+    <div className="mx-auto grid max-w-[52rem] grid-cols-2 justify-items-center gap-3 sm:grid-cols-3 sm:gap-3.5 lg:grid-cols-4">
       {itens.map((item) => (
         <ServicoCard key={item.id} item={item} comImagem />
       ))}

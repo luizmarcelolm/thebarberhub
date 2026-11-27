@@ -75,6 +75,10 @@ export async function login(
     redirect("/painel/bloqueado?from=login");
   }
 
+  if (usuario.papel === "funcionario") {
+    redirect("/painel/dashboard");
+  }
+
   redirect("/painel/equipe");
 }
 

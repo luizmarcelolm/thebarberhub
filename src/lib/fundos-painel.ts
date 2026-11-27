@@ -1,5 +1,8 @@
 export const FUNDO_NENHUM = "nenhum";
 
+/** Fundo fixo do painel do super admin (só plataforma). */
+export const FUNDO_SUPER_ADMIN = "/brand/fundo-super-admin.jpg";
+
 export type FundoPainelPresetId =
   | "atelier"
   | "corte"

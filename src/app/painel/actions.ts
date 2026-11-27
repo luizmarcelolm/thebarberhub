@@ -314,6 +314,28 @@ export async function atualizarFundoPainel(
   return { error: null, ok: true };
 }
 
+export type HistoricoPagamento = {
+  id: string;
+  barbearia_id: string;
+  pago_ate_anterior: string | null;
+  pago_ate_novo: string;
+  valor: number | null;
+  criado_em: string;
+};
+
+function mesesCobertos(deIso: string | null, ateIso: string): number {
+  const fim = new Date(`${ateIso}T12:00:00`);
+  if (!Number.isFinite(fim.getTime())) return 1;
+  const inicio = deIso
+    ? new Date(`${deIso}T12:00:00`)
+    : new Date(fim.getFullYear(), fim.getMonth(), 1);
+  if (!Number.isFinite(inicio.getTime()) || fim <= inicio) return 1;
+  const meses =
+    (fim.getFullYear() - inicio.getFullYear()) * 12 +
+    (fim.getMonth() - inicio.getMonth());
+  return Math.max(1, meses);
+}
+
 export async function atualizarPagoAte(
   barbeariaId: string,
   pagoAte: string,
@@ -329,6 +351,16 @@ export async function atualizarPagoAte(
   }
 
   const supabase = await createClient();
+
+  const { data: atual } = await supabase
+    .from("barbearias")
+    .select("pago_ate, mensalidade")
+    .eq("id", barbeariaId)
+    .maybeSingle();
+
+  const anterior = (atual?.pago_ate as string | null | undefined) ?? null;
+  const mensalidade = Number(atual?.mensalidade ?? 99.9);
+
   const { error } = await supabase
     .from("barbearias")
     .update({ pago_ate: data })
@@ -338,8 +370,132 @@ export async function atualizarPagoAte(
     return { error: "Não foi possível atualizar pago_ate." };
   }
 
+  if (anterior !== data) {
+    const meses = mesesCobertos(anterior, data);
+    const valor =
+      Number.isFinite(mensalidade) && mensalidade > 0
+        ? Number((meses * mensalidade).toFixed(2))
+        : null;
+    await supabase.from("barbearias_pagamentos").insert({
+      barbearia_id: barbeariaId,
+      pago_ate_anterior: anterior,
+      pago_ate_novo: data,
+      valor,
+      criado_por: usuario.id,
+    });
+  }
+
   revalidatePath("/painel");
   revalidatePath("/painel/dashboard");
   revalidatePath("/painel", "layout");
   return { error: null };
+}
+
+export async function listarHistoricoPagamento(
+  barbeariaId: string,
+): Promise<{ error: string | null; itens: HistoricoPagamento[] }> {
+  const usuario = await getUsuarioAtual();
+  if (!usuario || usuario.papel !== "super_admin") {
+    return { error: "Acesso negado.", itens: [] };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("barbearias_pagamentos")
+    .select(
+      "id, barbearia_id, pago_ate_anterior, pago_ate_novo, valor, criado_em",
+    )
+    .eq("barbearia_id", barbeariaId)
+    .order("criado_em", { ascending: false })
+    .limit(50);
+
+  if (error) {
+    return { error: "Não foi possível carregar o histórico.", itens: [] };
+  }
+
+  return {
+    error: null,
+    itens: (data ?? []).map((row) => {
+      const valorRaw = row.valor;
+      const valor =
+        valorRaw == null || valorRaw === "" ? null : Number(valorRaw);
+      return {
+        id: row.id as string,
+        barbearia_id: row.barbearia_id as string,
+        pago_ate_anterior: (row.pago_ate_anterior as string | null) ?? null,
+        pago_ate_novo: row.pago_ate_novo as string,
+        valor: valor != null && Number.isFinite(valor) ? valor : null,
+        criado_em: row.criado_em as string,
+      };
+    }),
+  };
+}
+
+export async function listarHistoricoPagamentosPlataforma(): Promise<
+  HistoricoPagamento[]
+> {
+  const usuario = await getUsuarioAtual();
+  if (!usuario || usuario.papel !== "super_admin") return [];
+
+  const supabase = await createClient();
+  const { data } = await supabase
+    .from("barbearias_pagamentos")
+    .select(
+      "id, barbearia_id, pago_ate_anterior, pago_ate_novo, valor, criado_em",
+    )
+    .order("criado_em", { ascending: false })
+    .limit(500);
+
+  return (data ?? []).map((row) => {
+    const valorRaw = row.valor;
+    const valor =
+      valorRaw == null || valorRaw === "" ? null : Number(valorRaw);
+    return {
+      id: row.id as string,
+      barbearia_id: row.barbearia_id as string,
+      pago_ate_anterior: (row.pago_ate_anterior as string | null) ?? null,
+      pago_ate_novo: row.pago_ate_novo as string,
+      valor: valor != null && Number.isFinite(valor) ? valor : null,
+      criado_em: row.criado_em as string,
+    };
+  });
+}
+
+export type MembroBarbeariaResumo = {
+  id: string;
+  nome: string;
+  papel: string;
+  telefone: string | null;
+  slug: string | null;
+  pausado: boolean;
+  aparece_na_equipe: boolean;
+  pode_ver_todos: boolean;
+  criado_em: string;
+};
+
+export async function listarMembrosBarbeariaSuperAdmin(
+  barbeariaId: string,
+): Promise<{ error: string | null; itens: MembroBarbeariaResumo[] }> {
+  const usuario = await getUsuarioAtual();
+  if (!usuario || usuario.papel !== "super_admin") {
+    return { error: "Acesso negado.", itens: [] };
+  }
+
+  const supabase = await createClient();
+  const { data, error } = await supabase
+    .from("usuarios")
+    .select(
+      "id, nome, papel, telefone, slug, pausado, aparece_na_equipe, pode_ver_todos, criado_em",
+    )
+    .eq("barbearia_id", barbeariaId)
+    .order("nome", { ascending: true });
+
+  if (error) {
+    return { error: "Não foi possível carregar a equipe.", itens: [] };
+  }
+
+  return {
+    error: null,
+    itens: (data ?? []) as MembroBarbeariaResumo[],
+  };
 }
