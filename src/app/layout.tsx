@@ -21,6 +21,10 @@ const arvo = Arvo({
 export const metadata: Metadata = {
   title: "The Barber Hub",
   description: "SaaS multi-tenant para barbearias",
+  icons: {
+    icon: [{ url: "/brand/logo-emblema.png", type: "image/png" }],
+    apple: [{ url: "/brand/logo-emblema.png", type: "image/png" }],
+  },
 };
 
 export default function RootLayout({
