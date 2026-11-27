@@ -6,6 +6,7 @@ import { validarConvitePorToken } from "@/lib/convites";
 import { gerarSlugMembro } from "@/lib/membro-slug";
 import { slugify } from "@/lib/slug";
 import { redirect } from "next/navigation";
+import { validarImagem } from "@/lib/upload-imagem";
 
 export type OnboardingState = {
   error: string | null;
@@ -26,26 +27,21 @@ function asUploadBlob(value: FormDataEntryValue | null): UploadBlob | null {
   return candidate;
 }
 
-function extensaoArquivo(file: UploadBlob) {
-  const tipo = (file.type || "").toLowerCase();
-  if (tipo.includes("png")) return "png";
-  if (tipo.includes("webp")) return "webp";
-  return "jpg";
-}
-
 async function uploadPublico(
   path: string,
   file: UploadBlob,
 ): Promise<string | null> {
   const admin = createAdminClient();
-  const buffer = Buffer.from(await file.arrayBuffer());
+  const imagem = validarImagem(Buffer.from(await file.arrayBuffer()));
+  if (!imagem) return null;
+  const { buffer } = imagem;
   const finalPath = path.includes(".")
     ? path
-    : `${path}.${extensaoArquivo(file)}`;
+    : `${path}.${imagem.ext}`;
   const { error } = await admin.storage
     .from("uploads")
     .upload(finalPath, buffer, {
-      contentType: file.type || "image/jpeg",
+      contentType: imagem.contentType,
       upsert: true,
     });
   if (error) return null;

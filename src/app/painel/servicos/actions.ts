@@ -9,6 +9,7 @@ import { createAdminClient } from "@/lib/supabase/admin";
 import { createClient } from "@/lib/supabase/server";
 import type { CategoriaServico } from "@/lib/types";
 import { revalidatePath } from "next/cache";
+import { validarImagem } from "@/lib/upload-imagem";
 
 export type ServicoFormState = {
   error: string | null;
@@ -46,24 +47,17 @@ function asUploadBlob(value: FormDataEntryValue | null): UploadBlob | null {
   return candidate;
 }
 
-function extensaoArquivo(file: UploadBlob) {
-  const tipo = (file.type || "").toLowerCase();
-  if (tipo.includes("png")) return "png";
-  if (tipo.includes("webp")) return "webp";
-  if (tipo.includes("gif")) return "gif";
-  return "jpg";
-}
-
 async function uploadImagemServico(
   barbeariaId: string,
   file: UploadBlob,
 ) {
   const admin = createAdminClient();
-  const buffer = Buffer.from(await file.arrayBuffer());
-  const ext = extensaoArquivo(file);
+  const imagem = validarImagem(Buffer.from(await file.arrayBuffer()));
+  if (!imagem) return null;
+  const { buffer, ext } = imagem;
   const path = `barbearias/${barbeariaId}/servicos/${Date.now()}.${ext}`;
   const { error } = await admin.storage.from("uploads").upload(path, buffer, {
-    contentType: file.type || "image/jpeg",
+    contentType: imagem.contentType,
     upsert: true,
     cacheControl: "3600",
   });

@@ -35,6 +35,7 @@ export async function selecionarBarbeariaPainel(barbeariaId: string) {
   jar.set(BARBEARIA_COOKIE, id, {
     path: "/",
     httpOnly: true,
+    secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
     maxAge: 60 * 60 * 24 * 365,
   });

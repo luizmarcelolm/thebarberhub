@@ -28,22 +28,11 @@ export async function login(
   });
 
   if (error) {
-    const msg = error.message.toLowerCase();
-    if (msg.includes("email not confirmed")) {
-      return {
-        error:
-          "E-mail ainda não confirmado. No Supabase: Authentication → Users → confirme o usuário, ou desative Confirm email.",
-        pausado: false,
-      };
-    }
-    if (msg.includes("invalid login") || msg.includes("invalid credentials")) {
-      return {
-        error:
-          "E-mail ou senha inválidos. Confira em Authentication → Users se o usuário existe e use a senha cadastrada lá (não basta o SQL em usuarios).",
-        pausado: false,
-      };
-    }
-    return { error: error.message, pausado: false };
+    // Mensagem única: não revela se o e-mail existe nem detalhes internos.
+    return {
+      error: "E-mail ou senha inválidos.",
+      pausado: false,
+    };
   }
 
   const { data: authData } = await supabase.auth.getUser();
