@@ -18,6 +18,19 @@
   --radius: 0.9rem;
 }
 
+/*
+ * Notebooks e janelas baixas: escala toda a interface (rem) pela altura da
+ * janela, para caber mais conteúdo sem barra de rolagem.
+ * - 950px de altura ou mais (monitor): 16px, sem nenhuma mudança.
+ * - Abaixo disso reduz de forma contínua, com piso de 13px (legibilidade).
+ * - Só em larguras >= 1024px: celular e tablet mantêm o tamanho normal.
+ */
+@media (min-width: 1024px) and (max-height: 950px) {
+  html {
+    font-size: clamp(13px, 1.68vh, 16px);
+  }
+}
+
 @layer base {
   body {
     @apply min-h-full antialiased;

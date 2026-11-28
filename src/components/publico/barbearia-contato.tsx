@@ -120,7 +120,7 @@ export function BarbeariaContato({
   if (rodape) {
     return (
       <footer
-        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 md:left-[var(--painel-nav-w,0px)]"
+        className="pointer-events-none fixed inset-x-0 bottom-0 z-40 lg:left-[var(--painel-nav-w,0px)]"
       >
         <div
           className="pointer-events-auto border-t border-[var(--line)] px-4 py-3 sm:px-6"

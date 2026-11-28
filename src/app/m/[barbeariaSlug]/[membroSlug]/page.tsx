@@ -61,7 +61,7 @@ export default async function MembroPublicoPage({ params }: Props) {
         aria-hidden
       />
 
-      <div className="mx-auto w-full max-w-6xl px-5 py-10 pb-36 sm:px-8 sm:py-12 sm:pb-32 lg:px-10">
+      <div className="mx-auto w-full max-w-6xl px-5 py-10 pb-36 sm:px-8 sm:py-12 sm:pb-32 lg:px-10 lg:pb-24">
         <div className="relative">
           <div className="pointer-events-none absolute left-0 top-0 z-20">
             <div className="pointer-events-auto">

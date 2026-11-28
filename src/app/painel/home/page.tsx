@@ -51,7 +51,7 @@ export default async function HomePainelPage() {
   const produtos = servicos.filter((s) => s.categoria === "produtos");
 
   return (
-    <main className="w-full px-3 py-6 pb-36 sm:px-4 sm:py-8 sm:pb-32 lg:px-5">
+    <main className="w-full px-3 py-6 pb-36 sm:px-4 sm:py-8 sm:pb-32 lg:px-5 lg:pb-24">
       <div className="mx-auto flex w-full max-w-6xl animate-enter flex-col items-center">
         <div className="flex w-full justify-center">
           <BarbeariaLogo

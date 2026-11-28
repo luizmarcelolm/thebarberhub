@@ -69,7 +69,12 @@ export function PainelShell({
   const isSuperAdmin = papel === "super_admin";
   const isAdmin = papel === "admin" || isSuperAdmin;
   const isFuncionario = papel === "funcionario";
-  const [recolhido, setRecolhido] = useState(false);
+  // Preferência do usuário (salva no navegador). Só vale em telas >= 1024px;
+  // abaixo disso o menu é uma gaveta (sempre expandida).
+  const [recolhidoPref, setRecolhidoPref] = useState(false);
+  const [isDesktop, setIsDesktop] = useState(false);
+  const [menuAberto, setMenuAberto] = useState(false);
+  const recolhido = recolhidoPref && isDesktop;
   const [navPendente, setNavPendente] = useState(false);
   const configAbertaPorRota = pathname.startsWith("/painel/configuracoes");
   const agendaAbertaPorRota = pathname.startsWith("/painel/agenda");
@@ -86,7 +91,28 @@ export function PainelShell({
 
   useEffect(() => {
     setNavPendente(false);
+    setMenuAberto(false);
   }, [pathname]);
+
+  useEffect(() => {
+    const mq = window.matchMedia("(min-width: 1024px)");
+    const atualizar = () => {
+      setIsDesktop(mq.matches);
+      if (mq.matches) setMenuAberto(false);
+    };
+    atualizar();
+    mq.addEventListener("change", atualizar);
+    return () => mq.removeEventListener("change", atualizar);
+  }, []);
+
+  useEffect(() => {
+    if (!menuAberto) return;
+    function aoTeclar(e: KeyboardEvent) {
+      if (e.key === "Escape") setMenuAberto(false);
+    }
+    window.addEventListener("keydown", aoTeclar);
+    return () => window.removeEventListener("keydown", aoTeclar);
+  }, [menuAberto]);
 
   useEffect(() => {
     const estilo = estiloTemaMarca(temaMarca, temaCores);
@@ -107,7 +133,7 @@ export function PainelShell({
 
   useEffect(() => {
     try {
-      setRecolhido(localStorage.getItem(MENU_STORAGE_KEY) === "1");
+      setRecolhidoPref(localStorage.getItem(MENU_STORAGE_KEY) === "1");
     } catch {
       /* ignore */
     }
@@ -122,7 +148,7 @@ export function PainelShell({
   }
 
   function alternarMenu() {
-    setRecolhido((atual) => {
+    setRecolhidoPref((atual) => {
       const proximo = !atual;
       persistirRecolhido(proximo);
       return proximo;
@@ -131,16 +157,17 @@ export function PainelShell({
 
   function marcarNavPendente(href: string) {
     if (href !== pathname) setNavPendente(true);
+    setMenuAberto(false);
   }
 
   function abrirConfiguracoesNoMenu() {
-    setRecolhido(false);
+    setRecolhidoPref(false);
     persistirRecolhido(false);
     setConfigAberta(true);
   }
 
   function abrirAgendaNoMenu() {
-    setRecolhido(false);
+    setRecolhidoPref(false);
     persistirRecolhido(false);
     setAgendaAberta(true);
   }
@@ -243,7 +270,7 @@ export function PainelShell({
 
   return (
     <div
-      className="relative isolate flex h-dvh flex-col overflow-hidden text-[var(--ink)] md:flex-row"
+      className="relative isolate flex h-dvh flex-col overflow-hidden text-[var(--ink)] lg:flex-row"
       data-tema-marca={temaMarca ?? "classico"}
       style={{
         ...estiloTemaMarca(temaMarca, temaCores),
@@ -266,15 +293,40 @@ export function PainelShell({
       />
 
       {showBarbeariaNav ? (
+        <header className="relative z-30 flex h-14 shrink-0 items-center gap-2 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_90%,transparent)] px-3 backdrop-blur-md lg:hidden">
+          <button
+            type="button"
+            onClick={() => setMenuAberto(true)}
+            className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-[var(--ink-soft)] transition hover:bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] hover:text-[var(--ink)]"
+            aria-label="Abrir menu"
+            aria-expanded={menuAberto}
+            aria-controls="painel-menu"
+          >
+            <MenuIcon />
+          </button>
+          <BrandLogo href={homeHref} className="h-9 w-auto" />
+          <div className="ml-auto flex items-center gap-1">
+            <PagamentoBell status={pagamentoStatus} />
+          </div>
+        </header>
+      ) : null}
+
+      {showBarbeariaNav && menuAberto ? (
+        <button
+          type="button"
+          className="fixed inset-0 z-40 cursor-default bg-black/60 lg:hidden"
+          aria-label="Fechar menu"
+          onClick={() => setMenuAberto(false)}
+        />
+      ) : null}
+
+      {showBarbeariaNav ? (
         <aside
-          className={`relative z-20 flex shrink-0 flex-col border-b border-[var(--line)] transition-[width] duration-200 md:h-full md:overflow-visible md:border-b-0 md:border-r ${
-            recolhido ? "md:w-[4.75rem]" : "md:w-[17.5rem]"
-          }`}
-          style={{
-            background:
-              "color-mix(in srgb, var(--paper-elevated) 58%, transparent)",
-            backdropFilter: "blur(2px)",
-          }}
+          id="painel-menu"
+          className={`fixed inset-y-0 left-0 z-50 flex w-[17.5rem] max-w-[85vw] flex-col border-r border-[var(--line)] bg-[var(--paper-elevated)] transition-[transform,visibility,width] duration-200 lg:relative lg:z-20 lg:h-full lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:overflow-visible lg:bg-[color-mix(in_srgb,var(--paper-elevated)_58%,transparent)] ${
+            menuAberto ? "translate-x-0" : "max-lg:invisible max-lg:-translate-x-full"
+          } ${recolhido ? "lg:w-[4.75rem]" : "lg:w-[17.5rem]"}`}
+          style={{ backdropFilter: "blur(2px)" }}
         >
           <div
             className={`flex items-center ${
@@ -285,7 +337,7 @@ export function PainelShell({
               <Link
                 href={homeHref}
                 onClick={() => marcarNavPendente(homeHref)}
-                className="hidden items-center justify-center md:flex"
+                className="hidden items-center justify-center lg:flex"
                 aria-label="The Barber Hub"
                 title="The Barber Hub"
               >
@@ -318,7 +370,7 @@ export function PainelShell({
           <button
             type="button"
             onClick={alternarMenu}
-            className="absolute top-16 z-30 hidden size-7 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--paper-elevated)] text-[var(--muted)] shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition hover:border-[var(--ink-soft)] hover:text-[var(--ink)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.12)] md:inline-flex"
+            className="absolute top-16 z-30 hidden size-7 -translate-y-1/2 items-center justify-center rounded-full border border-[var(--line)] bg-[var(--paper-elevated)] text-[var(--muted)] shadow-[0_2px_8px_rgba(0,0,0,0.08)] transition hover:border-[var(--ink-soft)] hover:text-[var(--ink)] hover:shadow-[0_4px_12px_rgba(0,0,0,0.12)] lg:inline-flex"
             style={{ right: "-0.875rem" }}
             aria-label={recolhido ? "Expandir menu" : "Recolher menu"}
             title={recolhido ? "Expandir menu" : "Recolher menu"}
@@ -327,8 +379,8 @@ export function PainelShell({
           </button>
 
           <nav
-            className={`flex gap-1 px-2 pb-3 md:min-h-0 md:flex-1 md:flex-col md:gap-1.5 md:overflow-y-auto md:overflow-x-visible ${
-              recolhido ? "md:items-center md:px-2" : "md:px-3"
+            className={`flex min-h-0 flex-1 flex-col gap-1.5 overflow-y-auto overflow-x-visible pb-3 ${
+              recolhido ? "items-center px-2" : "px-3"
             }`}
           >
             {navItems.map((item) => {
@@ -346,7 +398,7 @@ export function PainelShell({
                   className={navClass(active, recolhido)}
                 >
                   <NavIcon name={item.icon} />
-                  <span className={recolhido ? "md:hidden" : ""}>
+                  <span className={recolhido ? "hidden" : ""}>
                     {item.label}
                   </span>
                 </Link>
@@ -354,7 +406,7 @@ export function PainelShell({
             })}
 
             {isFuncionario && agendaSubs.length > 0 ? (
-              <div className={recolhido ? "md:w-full md:flex md:justify-center" : ""}>
+              <div className={recolhido ? "flex w-full justify-center" : ""}>
                 {recolhido ? (
                   <button
                     type="button"
@@ -411,7 +463,7 @@ export function PainelShell({
             ) : null}
 
             {isAdmin && configSubs.length > 0 ? (
-              <div className={recolhido ? "md:w-full md:flex md:justify-center" : ""}>
+              <div className={recolhido ? "flex w-full justify-center" : ""}>
                 {recolhido ? (
                   <button
                     type="button"
@@ -478,7 +530,9 @@ export function PainelShell({
                 {userEmail}
               </p>
             ) : null}
-            <PagamentoBell status={pagamentoStatus} />
+            <div className="hidden lg:block">
+              <PagamentoBell status={pagamentoStatus} />
+            </div>
             <form action={logout}>
               <button
                 type="submit"
@@ -523,7 +577,7 @@ export function PainelShell({
 function navClass(active: boolean, recolhido: boolean) {
   return `inline-flex items-center gap-3 rounded-xl text-[15px] font-medium transition ${
     recolhido
-      ? "justify-center px-0 py-2.5 md:size-11 md:p-0"
+      ? "size-11 justify-center p-0"
       : "px-3 py-2.5"
   } ${
     active
@@ -640,6 +694,26 @@ function NavIcon({ name }: { name: NavIconName }) {
     <svg {...common}>
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
+    </svg>
+  );
+}
+
+function MenuIcon() {
+  return (
+    <svg
+      xmlns="http://www.w3.org/2000/svg"
+      viewBox="0 0 24 24"
+      fill="none"
+      stroke="currentColor"
+      strokeWidth="1.8"
+      strokeLinecap="round"
+      strokeLinejoin="round"
+      className="size-6"
+      aria-hidden
+    >
+      <line x1="4" y1="7" x2="20" y2="7" />
+      <line x1="4" y1="12" x2="20" y2="12" />
+      <line x1="4" y1="17" x2="20" y2="17" />
     </svg>
   );
 }

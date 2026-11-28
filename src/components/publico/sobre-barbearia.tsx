@@ -61,7 +61,7 @@ export function SobreBarbearia({
 
   return (
     <div className="mx-auto grid w-full max-w-4xl gap-6 sm:grid-cols-2 sm:items-stretch sm:gap-10">
-      <div className="relative mx-auto aspect-[4/5] w-full max-w-md overflow-hidden rounded-2xl ring-1 ring-[var(--line)] sm:mx-0 sm:max-w-none">
+      <div className="relative mx-auto aspect-[4/5] w-full max-w-md overflow-hidden rounded-2xl ring-1 ring-[var(--line)] sm:mx-0 sm:max-w-none lg:max-h-[max(18rem,calc(100dvh-22rem))]">
         {/* eslint-disable-next-line @next/next/no-img-element */}
         <img
           src={fotoUrl!}

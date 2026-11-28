@@ -158,7 +158,7 @@ export function SeletorBarbearia({
         : null;
 
     return (
-      <div className="relative hidden w-full justify-center px-2 pb-2 md:flex">
+      <div className="relative hidden w-full justify-center px-2 pb-2 lg:flex">
         <button
           ref={btnRef}
           type="button"

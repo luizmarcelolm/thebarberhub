@@ -59,7 +59,7 @@ export default async function BarbeariaPublicaPage({ params }: Props) {
         aria-hidden
       />
 
-      <div className="w-full px-3 py-6 pb-36 sm:px-4 sm:py-8 sm:pb-32 lg:px-5">
+      <div className="w-full px-3 py-6 pb-36 sm:px-4 sm:py-8 sm:pb-32 lg:px-5 lg:pb-24">
         <div className="mx-auto flex w-full max-w-6xl animate-enter flex-col items-center">
           <div className="flex w-full justify-center">
             <BarbeariaLogo

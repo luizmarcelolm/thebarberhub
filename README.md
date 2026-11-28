@@ -2,7 +2,8 @@
 
 SaaS multi-tenant para barbearias: gestão da loja, equipe, agenda, serviços/produtos, identidade visual e páginas públicas — com isolamento de dados por barbearia e painel da plataforma.
 
-**Repositório:** [github.com/luizmarcelolm/thebarberhub](https://github.com/luizmarcelolm/thebarberhub)
+**Repositório:** [github.com/luizmarcelolm/thebarberhub](https://github.com/luizmarcelolm/thebarberhub)  
+**Demo (Vercel):** [thebarberhub-kohl.vercel.app](https://thebarberhub-kohl.vercel.app/)
 
 ---
 
@@ -16,6 +17,7 @@ Foco do produto:
 - Onboarding por **convite (link único)**
 - Liberação de acesso por **plano (`pago_ate`)**
 - Experiência visual customizável (temas, fundo, logo)
+- **Testes automatizados** de segurança (isolamento entre barbearias e permissões por papel)
 
 ---
 
@@ -61,6 +63,7 @@ Foco do produto:
 | Estilo | **Tailwind CSS**, temas CSS variables |
 | Backend / Auth / DB | **Supabase** (Postgres, Auth, Storage, **RLS**) |
 | Upload | Supabase Storage + crop no frontend |
+| Testes | **Vitest** (segurança/RLS no banco + unitários) |
 | Deploy | Vercel (recomendado) |
 
 ---
@@ -132,10 +135,62 @@ Abra [http://localhost:3000](http://localhost:3000).
 ## Scripts
 
 ```bash
-npm run dev      # desenvolvimento
-npm run build    # build de produção
-npm run start    # sobe o build
-npm run lint     # ESLint
+npm run dev             # desenvolvimento
+npm run build           # build de produção
+npm run start           # sobe o build
+npm run lint            # ESLint
+npm run test:unit       # testes unitários (sem banco)
+npm run test:seguranca  # testes de segurança/RLS contra o Supabase
+```
+
+---
+
+## Testes automatizados
+
+Há duas suítes com **Vitest**:
+
+### 1. Unitários (`npm run test:unit`)
+- Rodam sem banco e sem `.env`
+- Ex.: regras de upload/validação de imagem
+
+### 2. Segurança / multi-tenant (`npm run test:seguranca`)
+Testes de integração contra o Supabase, cobrindo o que cada papel **pode** e **não pode** fazer:
+
+| Área | O que valida |
+|------|----------------|
+| Migrações ativas | Funções/triggers de segurança presentes no banco |
+| Isolamento | Barbearia A não lê/escreve dados da B (e o inverso) |
+| Admin / funcionário / super admin | Permissões por papel |
+| Convites | Quem cria, lê e apaga; forja de papel/token |
+| Pagamento / plano | Bloqueio com `pago_ate` vencido, alerta de 24h, renovação |
+| Storage | Bucket público, tipos permitidos, anon sem escrita |
+| Usuário sem perfil | Autenticado sem linha em `usuarios` não escala privilégio |
+
+Os testes de segurança usam contas dedicadas (duas barbearias de teste) e rodam **em sequência** para não misturar estado no banco.
+
+#### Como rodar a suíte de segurança
+
+1. Tenha `.env.local` com as chaves do Supabase (incluindo `SUPABASE_SERVICE_ROLE_KEY`).
+2. Crie `.env.test` com os usuários de teste (e-mails/senhas já cadastrados no Auth + `usuarios`):
+
+```env
+TEST_SUPER_ADMIN_EMAIL=...
+TEST_SUPER_ADMIN_SENHA=...
+TEST_ADMIN_A_EMAIL=...
+TEST_ADMIN_A_SENHA=...
+TEST_FUNC_A_EMAIL=...
+TEST_FUNC_A_SENHA=...
+TEST_ADMIN_B_EMAIL=...
+TEST_ADMIN_B_SENHA=...
+TEST_FUNC_B_EMAIL=...
+TEST_FUNC_B_SENHA=...
+```
+
+3. Execute:
+
+```bash
+npm run test:unit
+npm run test:seguranca
 ```
 
 ---
@@ -147,6 +202,11 @@ src/
   app/                 # rotas (site, painel, páginas públicas, convite)
   components/          # UI do painel, dashboard, agenda, convites, etc.
   lib/                 # auth, supabase, domínio (equipe, agendamentos, temas…)
+tests/
+  *.test.ts            # segurança / RLS / papéis (integração Supabase)
+  unit/                # testes unitários
+  helpers/             # login, fixtures, baseline
+  vitest*.config.mts   # configs das suítes
 supabase/
   migrations/          # SQL (schema, RLS, features)
 public/brand/          # identidade visual
@@ -158,6 +218,7 @@ docs/escopo.md         # escopo do produto
 ## Destaques técnicos (portfólio)
 
 - **Multi-tenant real** com RLS (não só filtro no app)
+- **Testes automatizados de segurança** (Vitest) validando permissões e isolamento entre barbearias
 - **Onboarding por convite** (admin e funcionário)
 - **Controle de plano** com bloqueio/alerta e histórico
 - **Dashboards** com filtros de período e gráficos
