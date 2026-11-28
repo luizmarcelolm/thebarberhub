@@ -2,7 +2,8 @@
 
 SaaS multi-tenant para barbearias: gestão da loja, equipe, agenda, serviços/produtos, identidade visual e páginas públicas — com isolamento de dados por barbearia e painel da plataforma.
 
-**Repositório:** [github.com/luizmarcelolm/thebarberhub](https://github.com/luizmarcelolm/thebarberhub)
+**Repositório:** [github.com/luizmarcelolm/thebarberhub](https://github.com/luizmarcelolm/thebarberhub)  
+**Demo (Vercel):** [thebarberhub-kohl.vercel.app](https://thebarberhub-kohl.vercel.app/)
 
 ---
 
