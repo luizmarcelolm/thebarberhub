@@ -24,7 +24,7 @@ export default async function HomePage() {
 
   return (
     <>
-      <section className="site-hero relative flex min-h-screen items-center justify-center overflow-hidden">
+      <section className="site-hero relative flex items-center justify-center overflow-hidden">
         <div className="site-hero-media" aria-hidden>
           {/* eslint-disable-next-line @next/next/no-img-element */}
           <img
@@ -36,7 +36,7 @@ export default async function HomePage() {
         </div>
         <div className="site-hero-veil" aria-hidden />
 
-        <div className="relative z-10 mx-auto max-w-5xl px-6 pb-24 pt-44 text-center sm:pt-52">
+        <div className="site-conteudo relative z-10 mx-auto max-w-5xl px-6 pb-24 pt-44 text-center sm:pt-52">
           <p className="site-kicker animate-enter">The Barber Hub</p>
           <h1 className="site-hero-title animate-enter mt-6">
             Sua barbearia no digital,{" "}

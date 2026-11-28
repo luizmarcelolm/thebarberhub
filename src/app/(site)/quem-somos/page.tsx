@@ -9,7 +9,7 @@ export default function QuemSomosPage() {
       </div>
       <div className="site-page-veil" aria-hidden />
 
-      <div className="relative z-10 mx-auto max-w-3xl px-6 pb-24 pt-48 sm:pt-52">
+      <div className="site-conteudo relative z-10 mx-auto max-w-3xl px-6 pb-24 pt-48 sm:pt-52">
         <p className="site-kicker animate-enter">Quem somos</p>
         <h1 className="site-section-title animate-enter mt-4">
           O hub da barbearia moderna

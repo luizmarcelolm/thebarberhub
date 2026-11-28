@@ -222,7 +222,17 @@
 .site-hero,
 .site-page {
   position: relative;
-  min-height: 100vh;
+  /* Ocupa o espaço entre o topo e o rodapé (layout do site é coluna flex);
+     antes era min-height: 100vh, que somado ao rodapé sempre gerava rolagem. */
+  flex: 1 0 auto;
+}
+
+/* Janelas baixas (notebook): menos respiro embaixo do conteúdo.
+   O topo não muda: ali fica a logo do cabeçalho. */
+@media (min-width: 640px) and (max-height: 800px) {
+  .site-conteudo {
+    padding-bottom: 2.5rem;
+  }
 }
 
 .site-hero-media,
