@@ -18,13 +18,14 @@ export function TemaMarcaPicker({
   return (
     <div>
       <input type="hidden" name={name} value={value} />
-      <div className="grid gap-3 sm:grid-cols-2 lg:grid-cols-3">
+      <div className="grid grid-cols-3 gap-2 sm:gap-3">
         {TEMAS_MARCA.map((tema) => (
           <TemaMarcaCard
             key={tema.id}
             tema={tema}
             ativo={tema.id === value}
             onSelect={() => onChange?.(tema.id)}
+            grade
           />
         ))}
       </div>
