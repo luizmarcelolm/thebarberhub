@@ -59,39 +59,41 @@ export default async function BarbeariaPublicaPage({ params }: Props) {
         aria-hidden
       />
 
-      <div className="flex min-h-screen flex-col">
-      <div className="w-full flex-1 px-3 py-6 pb-6 sm:px-4 sm:py-8 lg:px-5">
-        <div className="mx-auto flex w-full max-w-6xl animate-enter flex-col items-center">
-          <div className="flex w-full justify-center">
-            <BarbeariaLogo
-              nome={barbearia.nome}
-              logoUrl={barbearia.logo_url}
-              moldura={barbearia.logo_moldura}
+      <div className="flex min-h-dvh flex-col">
+        <div className="w-full flex-1 px-3 pb-6 pt-0 sm:px-4 sm:py-8 lg:px-5">
+          <div className="mx-auto flex w-full max-w-6xl animate-enter flex-col items-center">
+            <HomeAbas
+              cabecalho={
+                <BarbeariaLogo
+                  nome={barbearia.nome}
+                  logoUrl={barbearia.logo_url}
+                  moldura={barbearia.logo_moldura}
+                  compacto
+                  className="max-sm:!p-1"
+                  imgClassName="h-auto max-h-28 w-auto max-w-[min(85%,320px)] object-contain drop-shadow-sm sm:max-h-44 sm:max-w-[min(100%,380px)]"
+                />
+              }
+              sobre={
+                <SobreBarbearia
+                  nome={barbearia.nome}
+                  sobre={barbearia.sobre}
+                  fotoUrl={barbearia.foto_url}
+                  whatsapp={barbearia.whatsapp}
+                  tituloAs="h1"
+                />
+              }
+              cortes={cortes}
+              produtos={produtos}
+              equipe={{
+                tipo: "publico",
+                membros,
+                whatsapp: barbearia.whatsapp,
+                vazia: "Equipe em breve.",
+              }}
             />
           </div>
-
-          <HomeAbas
-            sobre={
-              <SobreBarbearia
-                nome={barbearia.nome}
-                sobre={barbearia.sobre}
-                fotoUrl={barbearia.foto_url}
-                whatsapp={barbearia.whatsapp}
-                tituloAs="h1"
-              />
-            }
-            cortes={cortes}
-            produtos={produtos}
-            equipe={{
-              tipo: "publico",
-              membros,
-              whatsapp: barbearia.whatsapp,
-              vazia: "Equipe em breve.",
-            }}
-          />
         </div>
 
-      </div>
         <BarbeariaContato
           rodape
           endereco_rua={barbearia.endereco_rua}
