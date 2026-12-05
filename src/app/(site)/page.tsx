@@ -17,7 +17,7 @@ export default async function HomePage() {
       if (usuario.papel === "super_admin") redirect("/painel/dashboard");
       const pagamento = await getPagamentoBarbearia(usuario);
       if (pagamento.status === "bloqueado") redirect("/painel/bloqueado");
-      if (usuario.barbearia_id) redirect("/painel/equipe");
+      if (usuario.barbearia_id) redirect("/painel/home");
       redirect("/painel");
     }
   }

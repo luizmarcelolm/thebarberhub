@@ -6,6 +6,7 @@ import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/marketing/brand-logo";
 import { BarbeariaAtivaBanner } from "@/components/layout/barbearia-ativa-banner";
+import { BarraVoltar, GuardaVoltar } from "@/components/layout/voltar-app";
 import { PagamentoBell } from "@/components/pagamento/pagamento-bell";
 import { PainelSkeleton } from "@/components/ui/painel-skeleton";
 import { logout } from "@/app/login/actions";
@@ -20,6 +21,17 @@ const MENU_STORAGE_KEY = "painel-menu-recolhido";
 const ROTAS_PLATAFORMA = [
   "/painel/dashboard",
   "/painel/aparencia",
+];
+
+/** Telas onde o usuário edita/salva: ganham o botão "Voltar" no topo (celular). */
+const ROTAS_COM_VOLTAR = [
+  "/painel/tema",
+  "/painel/aparencia",
+  "/painel/configuracoes",
+  "/painel/servicos",
+  "/painel/links",
+  "/painel/equipe",
+  "/painel/agenda/avulso",
 ];
 
 type PainelShellProps = {
@@ -280,6 +292,24 @@ export function PainelShell({
       : isFuncionario && pathname.startsWith("/painel/agenda")
         ? agendaSubs
         : [];
+
+  // Navegação "voltar" do celular: tela inicial do perfil pergunta se quer sair;
+  // as demais voltam para a tela pai.
+  const telaInicial = isSuperAdmin
+    ? modoLoja
+      ? "/painel/home"
+      : "/painel/dashboard"
+    : "/painel/home";
+  const ehRaiz = pathname === telaInicial;
+  const paiHref = ehRaiz
+    ? null
+    : pathname.startsWith("/painel/agenda/avulso")
+      ? "/painel/agenda"
+      : telaInicial;
+  const mostrarVoltar =
+    showBarbeariaNav &&
+    paiHref !== null &&
+    ROTAS_COM_VOLTAR.some((r) => pathname.startsWith(r));
 
   const homeHref = isAdmin || isFuncionario ? "/painel/dashboard" : "/painel/home";
 
@@ -560,8 +590,10 @@ export function PainelShell({
           </header>
         ) : null}
         {(modoLoja && barbeariaSelecionadaNome) ||
+        mostrarVoltar ||
         subAbasMobile.length > 1 ? (
           <div className="sticky top-0 z-20">
+            {mostrarVoltar && paiHref ? <BarraVoltar href={paiHref} /> : null}
             {modoLoja && barbeariaSelecionadaNome ? (
               <BarbeariaAtivaBanner nome={barbeariaSelecionadaNome} />
             ) : null}
@@ -579,6 +611,7 @@ export function PainelShell({
                     <Link
                       key={sub.href}
                       href={sub.href}
+                      replace
                       role="tab"
                       aria-selected={ativo}
                       onClick={() => marcarNavPendente(sub.href)}
@@ -602,6 +635,10 @@ export function PainelShell({
       </div>
 
       {showBarbeariaNav ? (
+        <GuardaVoltar ehRaiz={ehRaiz} paiHref={paiHref} pathname={pathname} />
+      ) : null}
+
+      {showBarbeariaNav ? (
         <nav
           aria-label="Navegação principal"
           className="fixed inset-x-0 bottom-0 z-30 flex items-stretch overflow-x-auto border-t border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_94%,transparent)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
@@ -617,6 +654,7 @@ export function PainelShell({
               <Link
                 key={item.label}
                 href={item.href}
+                replace
                 aria-label={item.label}
                 aria-current={active ? "page" : undefined}
                 onClick={() => marcarNavPendente(item.href)}

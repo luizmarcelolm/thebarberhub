@@ -5,7 +5,7 @@ import { getUsuarioAtual } from "@/lib/auth/get-usuario";
 import { createClient } from "@/lib/supabase/server";
 import { BARBEARIA_COOKIE } from "@/lib/auth/barbearia-contexto";
 import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
+import { RedirectType, redirect } from "next/navigation";
 
 export type LoginState = {
   error: string | null;
@@ -54,28 +54,25 @@ export async function login(
 
   const usuario = await getUsuarioAtual();
   if (!usuario) {
-    redirect("/painel");
+    redirect("/painel", RedirectType.replace);
   }
 
   if (usuario.papel === "super_admin") {
-    redirect("/painel/dashboard");
+    redirect("/painel/dashboard", RedirectType.replace);
   }
 
   const pagamento = await getPagamentoBarbearia(usuario);
   if (pagamento.status === "bloqueado") {
-    redirect("/painel/bloqueado?from=login");
+    redirect("/painel/bloqueado?from=login", RedirectType.replace);
   }
 
-  if (usuario.papel === "funcionario") {
-    redirect("/painel/dashboard");
-  }
-
-  redirect("/painel/equipe");
+  // Mesma tela inicial do painel (o "voltar" do celular pergunta se quer sair aqui).
+  redirect("/painel/home", RedirectType.replace);
 }
 
 export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut();
   (await cookies()).delete(BARBEARIA_COOKIE);
-  redirect("/login");
+  redirect("/login", RedirectType.replace);
 }
