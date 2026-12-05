@@ -51,7 +51,8 @@ export default async function HomePainelPage() {
   const produtos = servicos.filter((s) => s.categoria === "produtos");
 
   return (
-    <main className="w-full px-3 pb-6 pt-0 sm:px-4 sm:py-8 lg:px-5 lg:pb-24">
+    <main className="flex min-h-[calc(100dvh-4.25rem-env(safe-area-inset-bottom)-env(safe-area-inset-top))] w-full flex-col lg:min-h-dvh">
+      <div className="w-full flex-1 px-3 pb-6 pt-0 sm:px-4 sm:py-8 lg:px-5">
       <div className="mx-auto flex w-full max-w-6xl animate-enter flex-col items-center">
         <HomeAbas
           cabecalho={
@@ -61,7 +62,7 @@ export default async function HomePainelPage() {
               moldura={barbearia.logo_moldura}
               compacto
               className="max-sm:!p-1"
-              imgClassName="h-auto max-h-20 w-auto max-w-[min(75%,260px)] object-contain drop-shadow-sm sm:max-h-44 sm:max-w-[min(100%,380px)]"
+              imgClassName="h-auto max-h-28 w-auto max-w-[min(85%,320px)] object-contain drop-shadow-sm sm:max-h-44 sm:max-w-[min(100%,380px)]"
             />
           }
           sobre={
@@ -103,10 +104,10 @@ export default async function HomePainelPage() {
           }}
         />
       </div>
+      </div>
 
       <BarbeariaContato
         rodape
-        fixoNoCelular={false}
         endereco_rua={barbearia.endereco_rua}
         endereco_numero={barbearia.endereco_numero}
         endereco_bairro={barbearia.endereco_bairro}

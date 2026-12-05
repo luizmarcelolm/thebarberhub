@@ -16,10 +16,8 @@ type BarbeariaContatoProps = {
   youtube?: string | null;
   /** Estilo para texto sobre hero escuro */
   variante?: "clara" | "escura";
-  /** Rodapé da página (embaixo). */
+  /** Rodapé da página: fica no fim do conteúdo, colado embaixo mesmo com pouca informação. */
   rodape?: boolean;
-  /** No celular o rodapé fica fixo na tela (padrão). Falso: rola com a página. */
-  fixoNoCelular?: boolean;
 };
 
 /** Endereço e redes — só mostra o que estiver preenchido, sem sublinhado. */
@@ -35,7 +33,6 @@ export function BarbeariaContato({
   youtube,
   variante = "clara",
   rodape = false,
-  fixoNoCelular = true,
 }: BarbeariaContatoProps) {
   const endereco = formatarEndereco({
     rua: endereco_rua,
@@ -122,15 +119,9 @@ export function BarbeariaContato({
 
   if (rodape) {
     return (
-      <footer
-        className={
-          fixoNoCelular
-            ? "pointer-events-none fixed inset-x-0 bottom-0 z-40 lg:left-[var(--painel-nav-w,0px)]"
-            : "relative mt-8 lg:pointer-events-none lg:fixed lg:inset-x-0 lg:bottom-0 lg:z-40 lg:left-[var(--painel-nav-w,0px)] lg:mt-0"
-        }
-      >
+      <footer className="mt-auto w-full">
         <div
-          className="pointer-events-auto border-t border-[var(--line)] px-4 py-3 sm:px-6"
+          className="border-t border-[var(--line)] px-4 py-3 sm:px-6"
           style={{
             background:
               "color-mix(in srgb, var(--paper-elevated) 72%, transparent)",

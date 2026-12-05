@@ -61,7 +61,8 @@ export default async function MembroPublicoPage({ params }: Props) {
         aria-hidden
       />
 
-      <div className="mx-auto w-full max-w-6xl px-5 py-10 pb-36 sm:px-8 sm:py-12 sm:pb-32 lg:px-10 lg:pb-24">
+      <div className="flex min-h-screen flex-col">
+      <div className="mx-auto w-full max-w-6xl flex-1 px-5 py-10 pb-6 sm:px-8 sm:py-12 lg:px-10">
         <div className="relative">
           <div className="pointer-events-none absolute left-0 top-0 z-20">
             <div className="pointer-events-auto">
@@ -136,6 +137,7 @@ export default async function MembroPublicoPage({ params }: Props) {
           produtos={produtos}
         />
 
+      </div>
         <BarbeariaContato
           rodape
           endereco_rua={barbearia.endereco_rua}

@@ -59,7 +59,8 @@ export default async function BarbeariaPublicaPage({ params }: Props) {
         aria-hidden
       />
 
-      <div className="w-full px-3 py-6 pb-36 sm:px-4 sm:py-8 sm:pb-32 lg:px-5 lg:pb-24">
+      <div className="flex min-h-screen flex-col">
+      <div className="w-full flex-1 px-3 py-6 pb-6 sm:px-4 sm:py-8 lg:px-5">
         <div className="mx-auto flex w-full max-w-6xl animate-enter flex-col items-center">
           <div className="flex w-full justify-center">
             <BarbeariaLogo
@@ -90,6 +91,7 @@ export default async function BarbeariaPublicaPage({ params }: Props) {
           />
         </div>
 
+      </div>
         <BarbeariaContato
           rodape
           endereco_rua={barbearia.endereco_rua}

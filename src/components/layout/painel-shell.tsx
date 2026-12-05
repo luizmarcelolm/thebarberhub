@@ -63,6 +63,8 @@ type NavItem = {
   href: string;
   label: string;
   icon: NavIconName;
+  /** Barra de baixo: o item fica ativo em qualquer uma destas rotas. */
+  grupo?: string[];
 };
 
 type NavSubItem = {
@@ -276,7 +278,59 @@ export function PainelShell({
         ]
       : [];
 
-  const navBarra: NavItem[] = isFuncionario
+  // Admin (e super admin dentro de uma barbearia): barra com poucos itens;
+  // Equipe/Agenda/Serviços e Config/Gerar link/Tema viram abas dentro da tela.
+  const barraAgrupada = (isAdmin && !isSuperAdmin) || modoLoja;
+  const ROTAS_GRUPO_SERVICOS = [
+    "/painel/equipe",
+    "/painel/agenda",
+    "/painel/servicos",
+  ];
+  const ROTAS_GRUPO_CONFIG = [
+    "/painel/configuracoes",
+    "/painel/links",
+    "/painel/tema",
+  ];
+  const abasServicos: NavSubItem[] = [
+    { href: "/painel/equipe", label: "Equipe" },
+    { href: "/painel/agenda", label: "Agenda" },
+    { href: "/painel/servicos", label: "Serviços" },
+  ];
+  const abasConfig: NavSubItem[] = [
+    { href: "/painel/configuracoes/barbearia", label: "Barbearia" },
+    { href: "/painel/configuracoes/adm", label: "Admin" },
+    { href: "/painel/links", label: "Gerar link" },
+    { href: "/painel/tema", label: "Tema" },
+  ];
+
+  const navBarra: NavItem[] = barraAgrupada
+    ? [
+        modoLoja
+          ? {
+              href: "/painel/faturamento",
+              label: "Faturamento",
+              icon: "receita",
+            }
+          : {
+              href: "/painel/dashboard",
+              label: "Dashboard",
+              icon: "dashboard",
+            },
+        { href: "/painel/home", label: "Home", icon: "home" },
+        {
+          href: "/painel/servicos",
+          label: "Serviços",
+          icon: "servicos",
+          grupo: ROTAS_GRUPO_SERVICOS,
+        },
+        {
+          href: "/painel/configuracoes/barbearia",
+          label: "Config.",
+          icon: "config",
+          grupo: ROTAS_GRUPO_CONFIG,
+        },
+      ]
+    : isFuncionario
     ? [
         { href: "/painel/dashboard", label: "Dashboard", icon: "dashboard" },
         { href: "/painel/agenda", label: "Agenda", icon: "agenda" },
@@ -286,8 +340,13 @@ export function PainelShell({
       ]
     : [...navItems, ...itemConfig];
 
-  const subAbasMobile: NavSubItem[] =
-    pathname.startsWith("/painel/configuracoes") && mostrarConfigLoja
+  const subAbasMobile: NavSubItem[] = barraAgrupada
+    ? ROTAS_GRUPO_SERVICOS.some((r) => pathname.startsWith(r))
+      ? abasServicos
+      : ROTAS_GRUPO_CONFIG.some((r) => pathname.startsWith(r))
+        ? abasConfig
+        : []
+    : pathname.startsWith("/painel/configuracoes") && mostrarConfigLoja
       ? configSubs
       : isFuncionario && pathname.startsWith("/painel/agenda")
         ? agendaSubs
@@ -604,7 +663,7 @@ export function PainelShell({
               >
                 {subAbasMobile.map((sub) => {
                   const ativo =
-                    sub.href === "/painel/agenda"
+                    sub.href === "/painel/agenda" && isFuncionario
                       ? pathname === "/painel/agenda"
                       : pathname.startsWith(sub.href);
                   return (
@@ -615,7 +674,7 @@ export function PainelShell({
                       role="tab"
                       aria-selected={ativo}
                       onClick={() => marcarNavPendente(sub.href)}
-                      className={`-mb-px flex-1 border-b-2 px-3 py-2.5 text-center text-sm font-semibold transition ${
+                      className={`-mb-px min-w-0 flex-1 truncate border-b-2 px-1.5 py-2.5 text-center text-[13px] font-semibold transition sm:px-3 sm:text-sm ${
                         ativo
                           ? "border-[var(--accent)] text-[var(--ink)]"
                           : "border-transparent text-[var(--muted)]"
@@ -644,7 +703,9 @@ export function PainelShell({
           className="fixed inset-x-0 bottom-0 z-30 flex items-stretch overflow-x-auto border-t border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_94%,transparent)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
         >
           {navBarra.map((item) => {
-            const active = item.href.startsWith("/painel/configuracoes")
+            const active = item.grupo
+              ? item.grupo.some((r) => pathname.startsWith(r))
+              : item.href.startsWith("/painel/configuracoes")
               ? pathname.startsWith("/painel/configuracoes")
               : item.href === "/painel/home" ||
                   item.href === "/painel/dashboard"
@@ -685,7 +746,7 @@ export function PainelShell({
 }
 
 function navMobileClass(active: boolean) {
-  return `flex min-w-[4.5rem] shrink-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[11px] font-medium transition ${
+  return `flex min-w-[3.75rem] shrink-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[11px] font-medium transition ${
     active ? "text-[var(--accent)]" : "text-[var(--ink-soft)]"
   }`;
 }
