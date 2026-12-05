@@ -2,17 +2,13 @@
 
 import { useMemo, useState } from "react";
 import {
-  CardStat,
-  CardsTotais,
   PeriodoFiltros,
-  SecaoGrafico,
   calcularTotais,
   faixaPeriodo,
   filtrarPorFaixa,
-  montarPontosGrafico,
   toInputDate,
   type Periodo,
-  type SerieGrafico,
+  type TotaisPeriodo,
 } from "@/components/dashboard/dashboard-shared";
 import { formatarPreco } from "@/lib/servicos-format";
 import { statusPagamento } from "@/lib/pagamento";
@@ -32,6 +28,13 @@ function labelStatusPlano(status: ReturnType<typeof statusPagamento>) {
   if (status === "ok") return "Ok";
   if (status === "alerta") return "Vencido";
   return "Pausado";
+}
+
+function formatarVencimento(pagoAte: string | null | undefined) {
+  const dia = pagoAte?.slice(0, 10) ?? "";
+  if (!/^\d{4}-\d{2}-\d{2}$/.test(dia)) return "—";
+  const [y, m, d] = dia.split("-");
+  return `${d}/${m}/${y}`;
 }
 
 function corTextoStatus(status: ReturnType<typeof statusPagamento>) {
@@ -295,6 +298,16 @@ function ReceitaPlataforma({
                 </div>
                 <div>
                   <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
+                    Vencimento
+                  </p>
+                  <p
+                    className={`mt-0.5 text-sm font-semibold ${corTextoStatus(c.status)}`}
+                  >
+                    {formatarVencimento(c.barbearia.pago_ate)}
+                  </p>
+                </div>
+                <div>
+                  <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
                     Mensalidade
                   </p>
                   <p className="mt-0.5 text-sm font-semibold text-[var(--ink)]">
@@ -336,11 +349,6 @@ function ReceitaBarbearias({
   const [de, setDe] = useState(hoje);
   const [ate, setAte] = useState(hoje);
   const [barbeariaId, setBarbeariaId] = useState("todos");
-  const [seriesAtivas, setSeriesAtivas] = useState<SerieGrafico[]>([
-    "concluido",
-    "pendente",
-    "cancelado",
-  ]);
 
   const faixa = useMemo(
     () => faixaPeriodo(periodo, de, ate),
@@ -359,11 +367,6 @@ function ReceitaBarbearias({
 
   const totais = useMemo(() => calcularTotais(filtrados), [filtrados]);
 
-  const pontosGrafico = useMemo(
-    () => montarPontosGrafico(filtrados, periodo, faixa),
-    [faixa, filtrados, periodo],
-  );
-
   const cardsBarbearia = useMemo(() => {
     const lista =
       barbeariaId === "todos"
@@ -374,16 +377,6 @@ function ReceitaBarbearias({
       return { barbearia: b, totais: calcularTotais(doShop) };
     });
   }, [barbearias, barbeariaId, noPeriodo]);
-
-  function toggleSerie(id: SerieGrafico) {
-    setSeriesAtivas((atual) => {
-      if (atual.includes(id)) {
-        if (atual.length === 1) return atual;
-        return atual.filter((s) => s !== id);
-      }
-      return [...atual, id];
-    });
-  }
 
   return (
     <div className="space-y-6">
@@ -411,7 +404,14 @@ function ReceitaBarbearias({
         }
       />
 
-      <CardsTotais totais={totais} />
+      <section className="surface p-4 sm:p-5">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
+          {barbeariaId === "todos"
+            ? "Geral · todas as barbearias"
+            : (barbearias.find((b) => b.id === barbeariaId)?.nome ?? "Geral")}
+        </p>
+        <QuatroInfos totais={totais} tamanho="grande" />
+      </section>
 
       <section>
         <h2 className="font-display text-lg font-semibold tracking-tight text-[var(--ink)]">
@@ -435,47 +435,77 @@ function ReceitaBarbearias({
                   Filtrar
                 </button>
               </div>
-              <div className="mt-3 grid grid-cols-2 gap-2 sm:grid-cols-4">
-                <CardStat
-                  compacto
-                  titulo="Concluídos"
-                  quantidade={t.concluido}
-                  valorMonetario={t.valorConcluido}
-                  tom="emerald"
-                />
-                <CardStat
-                  compacto
-                  titulo="Pendentes"
-                  quantidade={t.pendente}
-                  valorMonetario={t.valorPendente}
-                  tom="amber"
-                />
-                <CardStat
-                  compacto
-                  titulo="Cancelados"
-                  quantidade={t.cancelado}
-                  valorMonetario={t.valorCancelado}
-                  tom="rose"
-                />
-                <CardStat
-                  compacto
-                  titulo="Total"
-                  quantidade={t.total}
-                  valorMonetario={t.valorTotal}
-                  tom="ink"
-                />
-              </div>
+              <QuatroInfos totais={t} tamanho="compacto" />
             </li>
           ))}
         </ul>
       </section>
+    </div>
+  );
+}
 
-      <SecaoGrafico
-        pontos={pontosGrafico}
-        seriesAtivas={seriesAtivas}
-        periodo={periodo}
-        onToggleSerie={toggleSerie}
-      />
+function QuatroInfos({
+  totais,
+  tamanho,
+}: {
+  totais: TotaisPeriodo;
+  tamanho: "grande" | "compacto";
+}) {
+  const grande = tamanho === "grande";
+  const itens = [
+    {
+      titulo: "Concluídos",
+      qtd: totais.concluido,
+      valor: totais.valorConcluido,
+      cor: "text-emerald-400",
+    },
+    {
+      titulo: "Pendentes",
+      qtd: totais.pendente,
+      valor: totais.valorPendente,
+      cor: "text-amber-300",
+    },
+    {
+      titulo: "Cancelados",
+      qtd: totais.cancelado,
+      valor: totais.valorCancelado,
+      cor: "text-rose-400",
+    },
+    {
+      titulo: "Total",
+      qtd: totais.total,
+      valor: totais.valorTotal,
+      cor: "text-[var(--ink)]",
+    },
+  ];
+
+  return (
+    <div
+      className={`grid grid-cols-4 divide-x divide-[var(--line)] ${
+        grande ? "mt-4" : "mt-3"
+      }`}
+    >
+      {itens.map((i) => (
+        <div key={i.titulo} className="min-w-0 px-1.5 first:pl-0 last:pr-0 sm:px-3">
+          <p className="truncate text-[9px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)] sm:text-[10px] sm:tracking-[0.1em]">
+            {i.titulo}
+          </p>
+          <p
+            className={`mt-1 font-display font-semibold ${i.cor} ${
+              grande ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl"
+            }`}
+          >
+            {i.qtd}
+          </p>
+          <p
+            className={`mt-0.5 font-semibold tabular-nums ${i.cor} ${
+              grande ? "text-[11px] sm:text-base" : "text-[10px] sm:text-sm"
+            }`}
+          >
+            {formatarPreco(i.valor)}
+          </p>
+        </div>
+      ))}
     </div>
   );
 }

@@ -33,7 +33,7 @@ export function DashboardAbas({
   return (
     <div className="mt-6">
       <div
-        className="flex border-b border-[var(--line)]"
+        className="sticky top-0 z-10 -mx-5 flex border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_92%,transparent)] px-5 backdrop-blur-md sm:-mx-6 sm:px-6"
         role="tablist"
         aria-label="Dashboard"
       >
