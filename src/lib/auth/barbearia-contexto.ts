@@ -21,12 +21,12 @@ export async function getBarbeariaAtivaId(
   return id || null;
 }
 
-/** Exige barbearia ativa; super admin sem seleção vai ao Dashboard. */
+/** Exige barbearia ativa; super admin sem seleção vai à lista de barbearias. */
 export async function requireBarbeariaAtiva(usuario: Usuario): Promise<string> {
   const id = await getBarbeariaAtivaId(usuario);
   if (!id) {
     redirect(
-      usuario.papel === "super_admin" ? "/painel/dashboard" : "/painel",
+      usuario.papel === "super_admin" ? "/painel/barbearias" : "/painel",
     );
   }
   return id;

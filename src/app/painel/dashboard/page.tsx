@@ -1,18 +1,15 @@
 import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
-import { DashboardAbas } from "@/components/dashboard/dashboard-abas";
+import { GerarConviteAdmin } from "@/components/convites/gerar-convite-admin";
 import { FuncionarioDashboard } from "@/components/dashboard/funcionario-dashboard";
 import {
   listarAgendamentosBarbearia,
   listarAgendamentosMembro,
-  listarAgendamentosPlataforma,
 } from "@/lib/agendamentos";
-import { listarHistoricoPagamentosPlataforma } from "@/app/painel/actions";
 import { requireBarbeariaAtiva } from "@/lib/auth/barbearia-contexto";
 import { requirePagamentoAtivo } from "@/lib/auth/require-pagamento-ativo";
 import { requireUsuario } from "@/lib/auth/require-usuario";
 import { listarFuncionariosBarbearia } from "@/lib/equipe";
 import { createClient } from "@/lib/supabase/server";
-import type { Barbearia } from "@/lib/types";
 import { redirect } from "next/navigation";
 
 export default async function DashboardPage() {
@@ -54,35 +51,48 @@ export default async function DashboardPage() {
   }
 
   const supabase = await createClient();
-
-  const [barbeariasRes, agendamentos, historicoPagamentos] = await Promise.all([
-    supabase
-      .from("barbearias")
-      .select(
-        "id, nome, nome_responsavel, slug, pago_ate, mensalidade, criado_em, atualizado_em, logo_url, foto_url, sobre, whatsapp, email, endereco_rua, endereco_numero, endereco_bairro, endereco_cidade",
-      )
-      .order("nome", { ascending: true }),
-    listarAgendamentosPlataforma(),
-    listarHistoricoPagamentosPlataforma(),
-  ]);
-
-  const barbearias = ((barbeariasRes.data ?? []) as Barbearia[]).map((b) => ({
-    ...b,
-    mensalidade: Number(b.mensalidade ?? 99.9) || 99.9,
-  }));
+  const { count } = await supabase
+    .from("barbearias")
+    .select("id", { count: "exact", head: true });
 
   return (
-    <main className="mx-auto max-w-5xl px-6 py-10">
+    <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-10">
       <div className="animate-enter">
         <p className="eyebrow">Plataforma</p>
         <h1 className="page-title mt-2">Olá, {usuario.nome.split(" ")[0]}</h1>
       </div>
 
-      <DashboardAbas
-        barbearias={barbearias}
-        agendamentos={agendamentos}
-        historicoPagamentos={historicoPagamentos}
-      />
+      <div className="mt-6 space-y-6 animate-enter">
+        <div className="grid gap-4 sm:grid-cols-2">
+          <section className="surface p-6">
+            <h2 className="font-display text-lg font-semibold tracking-tight">
+              Barbearias
+            </h2>
+            <p className="mt-6 font-display text-4xl font-semibold tracking-tight">
+              {count ?? 0}
+            </p>
+            <p className="muted mt-1 text-sm">cadastradas</p>
+          </section>
+
+          <section className="surface p-6">
+            <h2 className="font-display text-lg font-semibold tracking-tight">
+              Seu acesso
+            </h2>
+            <p className="muted mt-3 text-sm leading-relaxed">
+              Super admin — visão de toda a plataforma.
+            </p>
+          </section>
+        </div>
+
+        <section className="surface p-6">
+          <h2 className="font-display text-lg font-semibold tracking-tight">
+            Convites de admin
+          </h2>
+          <div className="mt-5">
+            <GerarConviteAdmin />
+          </div>
+        </section>
+      </div>
     </main>
   );
 }

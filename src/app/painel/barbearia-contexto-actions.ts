@@ -37,7 +37,7 @@ export async function selecionarBarbeariaPainel(barbeariaId: string) {
     httpOnly: true,
     secure: process.env.NODE_ENV === "production",
     sameSite: "lax",
-    maxAge: 60 * 60 * 24 * 365,
+    // Cookie de sessão: o super admin não "herda" uma barbearia de dias atrás.
   });
 
   revalidatePath("/painel", "layout");

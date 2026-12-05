@@ -37,14 +37,15 @@ export default async function PainelLayout({
   let fundoPainelUrl: string | null = isSuperAdmin
     ? FUNDO_SUPER_ADMIN
     : resolverFundoPainelUrl("atelier");
-  let barbearias: { id: string; nome: string }[] = [];
+  let barbeariaSelecionadaNome: string | null = null;
 
-  if (isSuperAdmin) {
+  if (isSuperAdmin && barbeariaAtivaId) {
     const { data } = await supabase
       .from("barbearias")
-      .select("id, nome")
-      .order("nome", { ascending: true });
-    barbearias = (data ?? []) as { id: string; nome: string }[];
+      .select("nome")
+      .eq("id", barbeariaAtivaId)
+      .maybeSingle();
+    barbeariaSelecionadaNome = data?.nome ?? null;
   }
 
   if (barbeariaAtivaId && !isSuperAdmin) {
@@ -69,8 +70,8 @@ export default async function PainelLayout({
       temaMarca={temaMarca}
       temaCores={temaCores}
       fundoPainelUrl={fundoPainelUrl}
-      barbearias={barbearias}
       barbeariaSelecionadaId={isSuperAdmin ? barbeariaAtivaId : null}
+      barbeariaSelecionadaNome={barbeariaSelecionadaNome}
     >
       {pagamento.status === "alerta" &&
       pagamento.barbeariaId &&

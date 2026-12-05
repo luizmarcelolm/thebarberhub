@@ -96,7 +96,7 @@ function ReceitaPlataforma({
   barbearias: Barbearia[];
   historicoPagamentos: HistoricoPagamento[];
 }) {
-  const agora = new Date();
+  const [agora] = useState(() => new Date());
   const [periodo, setPeriodo] = useState<PeriodoPlataforma>("mes");
   const [barbeariaId, setBarbeariaId] = useState("todos");
   const [ano, setAno] = useState(agora.getFullYear());
@@ -139,17 +139,7 @@ function ReceitaPlataforma({
     });
   }, [lista, periodo, ano, mes, historicoPagamentos]);
 
-  const totalReceita = cards.reduce((acc, c) => acc + c.receita, 0);
-  const comPagamento = cards.filter((c) => c.receita > 0).length;
-
   const pontosGrafico = useMemo(() => {
-    if (periodo === "mes") {
-      return cards.map((c) => ({
-        chave: c.barbearia.id,
-        label: c.barbearia.nome.split(" ")[0] ?? c.barbearia.nome,
-        valor: c.receita,
-      }));
-    }
     return Array.from({ length: 12 }, (_, m) => {
       let valor = 0;
       for (const h of historicoPagamentos) {
@@ -169,131 +159,118 @@ function ReceitaPlataforma({
         atual: m === agora.getMonth() && ano === agora.getFullYear(),
       };
     });
-  }, [periodo, cards, historicoPagamentos, barbeariaId, ano, agora]);
+  }, [historicoPagamentos, barbeariaId, ano, agora]);
 
   const maxGrafico = Math.max(1, ...pontosGrafico.map((p) => p.valor));
 
   return (
     <div className="space-y-6">
-      <section className="surface p-5 sm:p-6">
+      <section className="surface p-4 sm:p-5">
         <p className="label">Filtros</p>
-        <div className="mt-2 flex flex-wrap items-center gap-2">
-          <button
-            type="button"
-            onClick={() => setPeriodo("mes")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] transition ${
-              periodo === "mes"
-                ? "bg-[var(--accent)] text-[var(--on-accent)]"
-                : "border border-[var(--line)] text-[var(--ink-soft)]"
-            }`}
-          >
-            Mensal
-          </button>
-          <button
-            type="button"
-            onClick={() => setPeriodo("ano")}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] transition ${
-              periodo === "ano"
-                ? "bg-[var(--accent)] text-[var(--on-accent)]"
-                : "border border-[var(--line)] text-[var(--ink-soft)]"
-            }`}
-          >
-            Anual
-          </button>
-          <select
-            className="input-field h-[2.05rem] w-auto min-w-[10rem] py-0 text-xs font-semibold"
-            value={barbeariaId}
-            onChange={(e) => setBarbeariaId(e.target.value)}
-            aria-label="Barbearia"
-          >
-            <option value="todos">Todas barbearias</option>
-            {barbearias.map((b) => (
-              <option key={b.id} value={b.id}>
-                {b.nome}
-              </option>
-            ))}
-          </select>
-          {periodo === "mes" ? (
-            <select
-              className="input-field h-[2.05rem] w-auto py-0 text-xs font-semibold"
-              value={mes}
-              onChange={(e) => setMes(Number(e.target.value))}
-              aria-label="Mês"
+        <div className="mt-2 space-y-2">
+          <div className="flex items-center gap-2">
+            <button
+              type="button"
+              onClick={() => setPeriodo("mes")}
+              className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] transition sm:flex-none ${
+                periodo === "mes"
+                  ? "bg-[var(--accent)] text-[var(--on-accent)]"
+                  : "border border-[var(--line)] text-[var(--ink-soft)]"
+              }`}
             >
-              {Array.from({ length: 12 }, (_, m) => (
-                <option key={m} value={m}>
-                  {new Date(2020, m, 1).toLocaleDateString("pt-BR", {
-                    month: "long",
-                  })}
+              Mensal
+            </button>
+            <button
+              type="button"
+              onClick={() => setPeriodo("ano")}
+              className={`flex-1 rounded-lg px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] transition sm:flex-none ${
+                periodo === "ano"
+                  ? "bg-[var(--accent)] text-[var(--on-accent)]"
+                  : "border border-[var(--line)] text-[var(--ink-soft)]"
+              }`}
+            >
+              Anual
+            </button>
+          </div>
+          <div className="flex items-center gap-2">
+            <select
+              className="input-field h-[2.05rem] min-w-0 flex-1 py-0 text-xs font-semibold sm:max-w-[16rem]"
+              value={barbeariaId}
+              onChange={(e) => setBarbeariaId(e.target.value)}
+              aria-label="Barbearia"
+            >
+              <option value="todos">Todas barbearias</option>
+              {barbearias.map((b) => (
+                <option key={b.id} value={b.id}>
+                  {b.nome}
                 </option>
               ))}
             </select>
-          ) : null}
-          <select
-            className="input-field h-[2.05rem] w-auto py-0 text-xs font-semibold"
-            value={ano}
-            onChange={(e) => setAno(Number(e.target.value))}
-            aria-label="Ano"
-          >
-            {[ano - 1, ano, ano + 1].map((y) => (
-              <option key={y} value={y}>
-                {y}
-              </option>
-            ))}
-          </select>
-        </div>
-      </section>
-
-      <div className="grid gap-4 sm:grid-cols-2">
-        <section className="surface p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
-            Receita registrada no período
-          </p>
-          <p className="mt-3 font-display text-2xl font-semibold text-[var(--ink)]">
-            {formatarPreco(totalReceita)}
-          </p>
-        </section>
-        <section className="surface p-5">
-          <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
-            Barbearias com pagamento
-          </p>
-          <p className="mt-3 font-display text-2xl font-semibold text-[var(--ink)]">
-            {comPagamento}
-          </p>
-        </section>
-      </div>
-
-      <section className="surface p-5 sm:p-6">
-        <h2 className="font-display text-lg font-semibold tracking-tight text-[var(--ink)]">
-          {periodo === "mes" ? "Por barbearia" : "Receita mensal"}
-        </h2>
-        <div className="mt-6 flex h-48 items-end gap-2 overflow-x-auto pb-2">
-          {pontosGrafico.map((p) => (
-            <div
-              key={p.chave}
-              className="flex min-w-[2.5rem] flex-1 flex-col items-center gap-2"
-              title={formatarPreco(p.valor)}
-            >
-              <div
-                className="w-full max-w-[28px] rounded-sm bg-[var(--accent)]"
-                style={{
-                  height: `${Math.max((p.valor / maxGrafico) * 100, p.valor > 0 ? 4 : 0)}%`,
-                  opacity: p.valor > 0 ? 1 : 0.2,
-                }}
-              />
-              <span
-                className={`truncate text-[10px] uppercase tracking-wide ${
-                  "atual" in p && p.atual
-                    ? "text-[var(--ink)]"
-                    : "text-[var(--muted)]"
-                }`}
+            {periodo === "mes" ? (
+              <select
+                className="input-field h-[2.05rem] w-auto shrink-0 py-0 text-xs font-semibold capitalize"
+                value={mes}
+                onChange={(e) => setMes(Number(e.target.value))}
+                aria-label="Mês"
               >
-                {p.label}
-              </span>
-            </div>
-          ))}
+                {Array.from({ length: 12 }, (_, m) => (
+                  <option key={m} value={m}>
+                    {new Date(2020, m, 1).toLocaleDateString("pt-BR", {
+                      month: "short",
+                    })}
+                  </option>
+                ))}
+              </select>
+            ) : null}
+            <select
+              className="input-field h-[2.05rem] w-auto shrink-0 py-0 text-xs font-semibold"
+              value={ano}
+              onChange={(e) => setAno(Number(e.target.value))}
+              aria-label="Ano"
+            >
+              {[ano - 1, ano, ano + 1].map((y) => (
+                <option key={y} value={y}>
+                  {y}
+                </option>
+              ))}
+            </select>
+          </div>
         </div>
       </section>
+
+      {periodo === "ano" ? (
+        <section className="surface p-5 sm:p-6">
+          <h2 className="font-display text-lg font-semibold tracking-tight text-[var(--ink)]">
+            Receita mensal
+          </h2>
+          <div className="mt-6 flex h-48 items-end gap-2 overflow-x-auto pb-2">
+            {pontosGrafico.map((p) => (
+              <div
+                key={p.chave}
+                className="flex min-w-[2.5rem] flex-1 flex-col items-center gap-2"
+                title={formatarPreco(p.valor)}
+              >
+                <div
+                  className="w-full max-w-[28px] rounded-sm bg-[var(--accent)]"
+                  style={{
+                    height: `${Math.max((p.valor / maxGrafico) * 100, p.valor > 0 ? 4 : 0)}%`,
+                    opacity: p.valor > 0 ? 1 : 0.2,
+                  }}
+                />
+                <span
+                  className={`truncate text-[10px] uppercase tracking-wide ${
+                    "atual" in p && p.atual
+                      ? "text-[var(--ink)]"
+                      : "text-[var(--muted)]"
+                  }`}
+                >
+                  {p.label}
+                </span>
+              </div>
+            ))}
+          </div>
+        </section>
+      ) : null}
 
       <section>
         <h2 className="font-display text-lg font-semibold tracking-tight text-[var(--ink)]">

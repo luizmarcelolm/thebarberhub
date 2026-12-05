@@ -3,6 +3,8 @@
 import { getPagamentoBarbearia } from "@/lib/auth/get-pagamento-barbearia";
 import { getUsuarioAtual } from "@/lib/auth/get-usuario";
 import { createClient } from "@/lib/supabase/server";
+import { BARBEARIA_COOKIE } from "@/lib/auth/barbearia-contexto";
+import { cookies } from "next/headers";
 import { redirect } from "next/navigation";
 
 export type LoginState = {
@@ -74,5 +76,6 @@ export async function login(
 export async function logout() {
   const supabase = await createClient();
   await supabase.auth.signOut();
+  (await cookies()).delete(BARBEARIA_COOKIE);
   redirect("/login");
 }

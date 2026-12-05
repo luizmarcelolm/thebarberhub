@@ -286,30 +286,39 @@ export function PeriodoFiltros({
   return (
     <section className="surface animate-enter-delayed mt-8 p-5 sm:p-6">
       <p className="label">Período</p>
-      <div className="mt-2 flex flex-wrap items-center gap-2">
-        {(
-          [
-            ["dia", "Hoje"],
-            ["semana", "Semana"],
-            ["mes", "Mês"],
-            ["ano", "Ano"],
-            ["personalizado", "Personalizar"],
-          ] as const
-        ).map(([id, label]) => (
-          <button
-            key={id}
-            type="button"
-            onClick={() => onPeriodo(id)}
-            className={`rounded-lg px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] transition ${
-              periodo === id
-                ? "bg-[var(--accent)] text-[var(--on-accent)]"
-                : "border border-[var(--line)] text-[var(--ink-soft)] hover:border-[var(--accent)]"
-            }`}
-          >
-            {label}
-          </button>
-        ))}
-        {extra}
+      <div className="mt-2 space-y-2">
+        <div className="flex items-center gap-1.5 sm:gap-2">
+          {(
+            [
+              ["dia", "Hoje"],
+              ["semana", "Semana"],
+              ["mes", "Mês"],
+              ["ano", "Ano"],
+              ["personalizado", "Personalizar"],
+            ] as const
+          ).map(([id, label]) => (
+            <button
+              key={id}
+              type="button"
+              onClick={() => onPeriodo(id)}
+              className={`min-w-0 flex-1 rounded-lg px-1.5 py-1.5 text-[11px] font-semibold uppercase tracking-[0.06em] transition sm:flex-none sm:px-3 sm:text-xs sm:tracking-[0.1em] ${
+                periodo === id
+                  ? "bg-[var(--accent)] text-[var(--on-accent)]"
+                  : "border border-[var(--line)] text-[var(--ink-soft)] hover:border-[var(--accent)]"
+              }`}
+            >
+              {id === "personalizado" ? (
+                <>
+                  <span className="sm:hidden">Datas</span>
+                  <span className="hidden sm:inline">{label}</span>
+                </>
+              ) : (
+                label
+              )}
+            </button>
+          ))}
+        </div>
+        {extra ? <div className="flex items-center gap-2">{extra}</div> : null}
       </div>
 
       {periodo === "personalizado" ? (

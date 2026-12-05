@@ -5,10 +5,7 @@ import Link from "next/link";
 import { usePathname } from "next/navigation";
 import { useEffect, useState } from "react";
 import { BrandLogo } from "@/components/marketing/brand-logo";
-import {
-  SeletorBarbearia,
-  type OpcaoBarbearia,
-} from "@/components/layout/seletor-barbearia";
+import { BarbeariaAtivaBanner } from "@/components/layout/barbearia-ativa-banner";
 import { PagamentoBell } from "@/components/pagamento/pagamento-bell";
 import { PainelSkeleton } from "@/components/ui/painel-skeleton";
 import { logout } from "@/app/login/actions";
@@ -19,6 +16,13 @@ import type { TemaMarcaId } from "@/lib/types";
 
 const MENU_STORAGE_KEY = "painel-menu-recolhido";
 
+/** Telas da plataforma (super admin), fora do contexto de uma barbearia. */
+const ROTAS_PLATAFORMA = [
+  "/painel/dashboard",
+  "/painel/barbearias",
+  "/painel/receita",
+];
+
 type PainelShellProps = {
   userEmail: string;
   papel: string;
@@ -27,8 +31,8 @@ type PainelShellProps = {
   temaMarca?: TemaMarcaId | null;
   temaCores?: TemaCoresCustom | null;
   fundoPainelUrl?: string | null;
-  barbearias?: OpcaoBarbearia[];
   barbeariaSelecionadaId?: string | null;
+  barbeariaSelecionadaNome?: string | null;
   children: React.ReactNode;
 };
 
@@ -40,7 +44,9 @@ type NavIconName =
   | "tema"
   | "config"
   | "links"
-  | "agenda";
+  | "agenda"
+  | "barbearias"
+  | "receita";
 
 type NavItem = {
   href: string;
@@ -61,8 +67,8 @@ export function PainelShell({
   temaMarca,
   temaCores = null,
   fundoPainelUrl = null,
-  barbearias = [],
   barbeariaSelecionadaId = null,
+  barbeariaSelecionadaNome = null,
   children,
 }: PainelShellProps) {
   const pathname = usePathname();
@@ -190,20 +196,27 @@ export function PainelShell({
       ]
     : [];
 
+  // Super admin: "plataforma" (padrão) ou "loja" (operando uma barbearia).
+  const modoLoja =
+    isSuperAdmin &&
+    temBarbeariaSelecionada &&
+    !ROTAS_PLATAFORMA.some((r) => pathname.startsWith(r));
+
   const navItems: NavItem[] = isSuperAdmin
-    ? [
-        { href: "/painel/dashboard", label: "Dashboard", icon: "dashboard" },
-        ...(temBarbeariaSelecionada
-          ? [
-              {
-                href: "/painel/faturamento",
-                label: "Faturamento",
-                icon: "dashboard" as const,
-              },
-              ...navItensLoja,
-            ]
-          : []),
-      ]
+    ? modoLoja
+      ? [
+          {
+            href: "/painel/faturamento",
+            label: "Faturamento",
+            icon: "receita",
+          },
+          ...navItensLoja,
+        ]
+      : [
+          { href: "/painel/dashboard", label: "Dashboard", icon: "dashboard" },
+          { href: "/painel/barbearias", label: "Barbearias", icon: "barbearias" },
+          { href: "/painel/receita", label: "Faturamento", icon: "receita" },
+        ]
     : isAdmin
       ? [
           {
@@ -231,26 +244,29 @@ export function PainelShell({
         : [];
 
 
-  const navMobile: NavItem[] = (
-    isFuncionario
-      ? ([
-          { href: "/painel/dashboard", label: "Dashboard", icon: "dashboard" },
-          { href: "/painel/agenda", label: "Agenda", icon: "agenda" },
-          { href: "/painel/home", label: "Home", icon: "home" },
-          { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
-        ] as NavItem[])
-      : navItems.filter((i) =>
-          [
-            "/painel/dashboard",
-            "/painel/agenda",
-            "/painel/equipe",
-            "/painel/servicos",
-          ].includes(i.href),
-        )
-  ).slice(0, 4);
+  const navMobile: NavItem[] = isFuncionario
+    ? [
+        { href: "/painel/dashboard", label: "Dashboard", icon: "dashboard" },
+        { href: "/painel/agenda", label: "Agenda", icon: "agenda" },
+        { href: "/painel/home", label: "Home", icon: "home" },
+        { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
+      ]
+    : isSuperAdmin && !modoLoja
+      ? navItems
+      : navItems
+          .filter((i) =>
+            [
+              "/painel/dashboard",
+              "/painel/faturamento",
+              "/painel/agenda",
+              "/painel/equipe",
+              "/painel/servicos",
+            ].includes(i.href),
+          )
+          .slice(0, 4);
 
   const mostrarConfigLoja =
-    (isAdmin && !isSuperAdmin) || (isSuperAdmin && temBarbeariaSelecionada);
+    (isAdmin && !isSuperAdmin) || modoLoja;
 
   const configSubs: NavSubItem[] = mostrarConfigLoja
     ? [
@@ -310,25 +326,6 @@ export function PainelShell({
         aria-hidden
       />
 
-      {showBarbeariaNav ? (
-        <header className="relative z-30 flex h-14 shrink-0 items-center gap-2 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_90%,transparent)] px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden max-lg:h-[calc(3.5rem+env(safe-area-inset-top))]">
-          <button
-            type="button"
-            onClick={() => setMenuAberto(true)}
-            className="inline-flex size-10 shrink-0 items-center justify-center rounded-xl text-[var(--ink-soft)] transition hover:bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] hover:text-[var(--ink)]"
-            aria-label="Abrir menu"
-            aria-expanded={menuAberto}
-            aria-controls="painel-menu"
-          >
-            <MenuIcon />
-          </button>
-          <BrandLogo href={homeHref} className="h-9 w-auto" />
-          <div className="ml-auto flex items-center gap-1">
-            <PagamentoBell status={pagamentoStatus} />
-          </div>
-        </header>
-      ) : null}
-
       {showBarbeariaNav && menuAberto ? (
         <button
           type="button"
@@ -376,14 +373,6 @@ export function PainelShell({
               />
             )}
           </div>
-
-          {isSuperAdmin ? (
-            <SeletorBarbearia
-              barbearias={barbearias}
-              selecionadaId={barbeariaSelecionadaId}
-              recolhido={recolhido}
-            />
-          ) : null}
 
           <button
             type="button"
@@ -548,9 +537,7 @@ export function PainelShell({
                 {userEmail}
               </p>
             ) : null}
-            <div className="hidden lg:block">
-              <PagamentoBell status={pagamentoStatus} />
-            </div>
+            <PagamentoBell status={pagamentoStatus} />
             <form action={logout}>
               <button
                 type="submit"
@@ -568,7 +555,7 @@ export function PainelShell({
       <div
         className={`relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-transparent ${
           showBarbeariaNav
-            ? "max-lg:pb-[calc(4.25rem+env(safe-area-inset-bottom))]"
+            ? "max-lg:pb-[calc(4.25rem+env(safe-area-inset-bottom))] max-lg:pt-[env(safe-area-inset-top)]"
             : ""
         }`}
       >
@@ -589,6 +576,9 @@ export function PainelShell({
               </form>
             </div>
           </header>
+        ) : null}
+        {modoLoja && barbeariaSelecionadaNome ? (
+          <BarbeariaAtivaBanner nome={barbeariaSelecionadaNome} />
         ) : null}
         <div className="flex-1">
           {navPendente ? <PainelSkeleton /> : children}
@@ -742,6 +732,25 @@ function NavIcon({ name }: { name: NavIconName }) {
       <svg {...common}>
         <path d="M10 13a5 5 0 0 0 7.54.54l3-3a5 5 0 0 0-7.07-7.07l-1.72 1.71" />
         <path d="M14 11a5 5 0 0 0-7.54-.54l-3 3a5 5 0 0 0 7.07 7.07l1.71-1.71" />
+      </svg>
+    );
+  }
+  if (name === "barbearias") {
+    return (
+      <svg {...common}>
+        <path d="M3 9.5 4.5 4h15L21 9.5" />
+        <path d="M3 9.5a3 3 0 0 0 6 0 3 3 0 0 0 6 0 3 3 0 0 0 6 0" />
+        <path d="M5 12.5V20h14v-7.5" />
+        <path d="M10 20v-4h4v4" />
+      </svg>
+    );
+  }
+  if (name === "receita") {
+    return (
+      <svg {...common}>
+        <circle cx="12" cy="12" r="9" />
+        <path d="M14.8 9.2c-.4-.8-1.4-1.2-2.8-1.2-1.6 0-2.7.7-2.7 1.9 0 2.7 5.6 1.3 5.6 4 0 1.2-1.2 2-2.9 2-1.5 0-2.6-.5-3-1.5" />
+        <path d="M12 6.5V8M12 16v1.5" />
       </svg>
     );
   }
