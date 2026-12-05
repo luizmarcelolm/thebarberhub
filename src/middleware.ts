@@ -10,7 +10,20 @@ function limparCookiesAuth(response: NextResponse, request: NextRequest) {
   }
 }
 
+function temCookieDeSessao(request: NextRequest) {
+  return request.cookies
+    .getAll()
+    .some((c) => c.name.includes("auth-token") || c.name.startsWith("sb-"));
+}
+
 export async function middleware(request: NextRequest) {
+  const ehHome = request.nextUrl.pathname === "/";
+
+  // Visitante sem sessão: a Home é estática, não há nada a verificar.
+  if (ehHome && !temCookieDeSessao(request)) {
+    return NextResponse.next();
+  }
+
   let supabaseResponse = NextResponse.next({ request });
 
   const supabase = createServerClient(
@@ -38,6 +51,8 @@ export async function middleware(request: NextRequest) {
 
   if (error && isSessaoInvalida(error)) {
     limparCookiesAuth(supabaseResponse, request);
+    // Na Home, sessão velha só é limpa; o visitante continua vendo o site.
+    if (ehHome) return supabaseResponse;
     const url = request.nextUrl.clone();
     url.pathname = "/login";
     const redirectResponse = NextResponse.redirect(url);
@@ -47,6 +62,18 @@ export async function middleware(request: NextRequest) {
 
   const user = data.user;
   const path = request.nextUrl.pathname;
+
+  if (ehHome) {
+    if (!user) return supabaseResponse;
+    // Logado: /painel decide o destino pelo perfil (e bloqueio por plano).
+    const url = request.nextUrl.clone();
+    url.pathname = "/painel";
+    const redirecionar = NextResponse.redirect(url);
+    supabaseResponse.cookies
+      .getAll()
+      .forEach((c) => redirecionar.cookies.set(c));
+    return redirecionar;
+  }
   const isPainel = path.startsWith("/painel");
   const isOnboarding = path.startsWith("/onboarding");
 
@@ -60,5 +87,5 @@ export async function middleware(request: NextRequest) {
 }
 
 export const config = {
-  matcher: ["/painel/:path*", "/onboarding"],
+  matcher: ["/", "/painel/:path*", "/onboarding"],
 };

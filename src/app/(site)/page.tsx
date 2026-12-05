@@ -1,27 +1,8 @@
-import { getPagamentoBarbearia } from "@/lib/auth/get-pagamento-barbearia";
-import { getUsuarioAtual } from "@/lib/auth/get-usuario";
 import Link from "next/link";
-import { cookies } from "next/headers";
-import { redirect } from "next/navigation";
 
-export default async function HomePage() {
-  const jar = await cookies();
-  const temSessao = jar
-    .getAll()
-    .some((c) => c.name.includes("auth-token") || c.name.startsWith("sb-"));
-
-  // Visitante sem cookie: não chama Supabase (Home bem mais rápida).
-  if (temSessao) {
-    const usuario = await getUsuarioAtual();
-    if (usuario) {
-      if (usuario.papel === "super_admin") redirect("/painel/dashboard");
-      const pagamento = await getPagamentoBarbearia(usuario);
-      if (pagamento.status === "bloqueado") redirect("/painel/bloqueado");
-      if (usuario.barbearia_id) redirect("/painel/home");
-      redirect("/painel");
-    }
-  }
-
+// Página estática: quem já está logado é redirecionado para /painel no middleware,
+// assim a Home abre na hora (sem consultar sessão/banco a cada visita).
+export default function HomePage() {
   return (
     <>
       <section className="site-hero relative flex items-center justify-center overflow-hidden">

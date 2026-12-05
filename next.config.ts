@@ -17,6 +17,17 @@ const nextConfig: NextConfig = {
           },
         ],
       },
+      {
+        // Imagens da marca quase nunca mudam: o navegador não precisa
+        // revalidar a cada visita (o padrão do /public é max-age=0).
+        source: "/:dir(brand|icons)/:file*",
+        headers: [
+          {
+            key: "Cache-Control",
+            value: "public, max-age=86400, stale-while-revalidate=604800",
+          },
+        ],
+      },
     ];
   },
   experimental: {
