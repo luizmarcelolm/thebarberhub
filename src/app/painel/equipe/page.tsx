@@ -163,11 +163,6 @@ function FuncionarioLinha({
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
             <Badge
-              on={funcionario.pode_ver_todos}
-              labelOn="Vê toda a equipe"
-              labelOff="Só a própria ficha"
-            />
-            <Badge
               on={funcionario.aparece_na_equipe && !funcionario.pausado}
               labelOn="Na equipe pública"
               labelOff="Oculto na equipe"

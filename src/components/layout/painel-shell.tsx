@@ -31,7 +31,7 @@ const ROTAS_COM_VOLTAR = [
   "/painel/servicos",
   "/painel/links",
   "/painel/equipe",
-  "/painel/agenda/avulso",
+  "/painel/agenda", // inclui /painel/agenda/avulso
 ];
 
 type PainelShellProps = {
