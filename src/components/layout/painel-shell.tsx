@@ -80,7 +80,6 @@ export function PainelShell({
   // abaixo disso o menu é uma gaveta (sempre expandida).
   const [recolhidoPref, setRecolhidoPref] = useState(false);
   const [isDesktop, setIsDesktop] = useState(false);
-  const [menuAberto, setMenuAberto] = useState(false);
   const recolhido = recolhidoPref && isDesktop;
   const [navPendente, setNavPendente] = useState(false);
   const configAbertaPorRota = pathname.startsWith("/painel/configuracoes");
@@ -98,28 +97,15 @@ export function PainelShell({
 
   useEffect(() => {
     setNavPendente(false);
-    setMenuAberto(false);
   }, [pathname]);
 
   useEffect(() => {
     const mq = window.matchMedia("(min-width: 1024px)");
-    const atualizar = () => {
-      setIsDesktop(mq.matches);
-      if (mq.matches) setMenuAberto(false);
-    };
+    const atualizar = () => setIsDesktop(mq.matches);
     atualizar();
     mq.addEventListener("change", atualizar);
     return () => mq.removeEventListener("change", atualizar);
   }, []);
-
-  useEffect(() => {
-    if (!menuAberto) return;
-    function aoTeclar(e: KeyboardEvent) {
-      if (e.key === "Escape") setMenuAberto(false);
-    }
-    window.addEventListener("keydown", aoTeclar);
-    return () => window.removeEventListener("keydown", aoTeclar);
-  }, [menuAberto]);
 
   useEffect(() => {
     const estilo = estiloTemaMarca(temaMarca, temaCores);
@@ -164,7 +150,6 @@ export function PainelShell({
 
   function marcarNavPendente(href: string) {
     if (href !== pathname) setNavPendente(true);
-    setMenuAberto(false);
   }
 
   function abrirConfiguracoesNoMenu() {
@@ -246,27 +231,6 @@ export function PainelShell({
         : [];
 
 
-  const navMobile: NavItem[] = isFuncionario
-    ? [
-        { href: "/painel/dashboard", label: "Dashboard", icon: "dashboard" },
-        { href: "/painel/agenda", label: "Agenda", icon: "agenda" },
-        { href: "/painel/home", label: "Home", icon: "home" },
-        { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
-      ]
-    : isSuperAdmin && !modoLoja
-      ? navItems.slice(0, 3) // Tema fica na gaveta ("Mais")
-      : navItems
-          .filter((i) =>
-            [
-              "/painel/dashboard",
-              "/painel/faturamento",
-              "/painel/agenda",
-              "/painel/equipe",
-              "/painel/servicos",
-            ].includes(i.href),
-          )
-          .slice(0, 4);
-
   const mostrarConfigLoja =
     (isAdmin && !isSuperAdmin) || modoLoja;
 
@@ -291,6 +255,35 @@ export function PainelShell({
           },
         ]
       : [];
+
+  // Barra inferior (celular): todas as telas ficam aqui, sem menu lateral.
+  const itemConfig: NavItem[] =
+    isAdmin && configSubs.length > 0
+      ? [
+          {
+            href: configSubs[0].href,
+            label: mostrarConfigLoja ? "Config." : "Perfil",
+            icon: "config",
+          },
+        ]
+      : [];
+
+  const navBarra: NavItem[] = isFuncionario
+    ? [
+        { href: "/painel/dashboard", label: "Dashboard", icon: "dashboard" },
+        { href: "/painel/agenda", label: "Agenda", icon: "agenda" },
+        { href: "/painel/home", label: "Home", icon: "home" },
+        { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
+        { href: "/painel/configuracoes/adm", label: "Perfil", icon: "config" },
+      ]
+    : [...navItems, ...itemConfig];
+
+  const subAbasMobile: NavSubItem[] =
+    pathname.startsWith("/painel/configuracoes") && mostrarConfigLoja
+      ? configSubs
+      : isFuncionario && pathname.startsWith("/painel/agenda")
+        ? agendaSubs
+        : [];
 
   const homeHref = isAdmin || isFuncionario ? "/painel/dashboard" : "/painel/home";
 
@@ -328,21 +321,12 @@ export function PainelShell({
         aria-hidden
       />
 
-      {showBarbeariaNav && menuAberto ? (
-        <button
-          type="button"
-          className="fixed inset-0 z-40 cursor-default bg-black/60 lg:hidden"
-          aria-label="Fechar menu"
-          onClick={() => setMenuAberto(false)}
-        />
-      ) : null}
-
       {showBarbeariaNav ? (
         <aside
           id="painel-menu"
-          className={`fixed inset-y-0 left-0 z-50 flex w-[17.5rem] max-w-[85vw] flex-col border-r border-[var(--line)] bg-[var(--paper-elevated)] transition-[transform,visibility,width] duration-200 lg:relative lg:z-20 lg:h-full lg:max-w-none lg:shrink-0 lg:translate-x-0 lg:overflow-visible lg:bg-[color-mix(in_srgb,var(--paper-elevated)_58%,transparent)] ${
-            menuAberto ? "translate-x-0" : "max-lg:invisible max-lg:-translate-x-full"
-          } ${recolhido ? "lg:w-[4.75rem]" : "lg:w-[17.5rem]"}`}
+          className={`relative z-20 hidden h-full shrink-0 flex-col overflow-visible border-r border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_58%,transparent)] transition-[width] duration-200 lg:flex ${
+            recolhido ? "w-[4.75rem]" : "w-[17.5rem]"
+          }`}
           style={{ backdropFilter: "blur(2px)" }}
         >
           <div
@@ -579,8 +563,42 @@ export function PainelShell({
             </div>
           </header>
         ) : null}
-        {modoLoja && barbeariaSelecionadaNome ? (
-          <BarbeariaAtivaBanner nome={barbeariaSelecionadaNome} />
+        {(modoLoja && barbeariaSelecionadaNome) ||
+        subAbasMobile.length > 1 ? (
+          <div className="sticky top-0 z-20">
+            {modoLoja && barbeariaSelecionadaNome ? (
+              <BarbeariaAtivaBanner nome={barbeariaSelecionadaNome} />
+            ) : null}
+            {subAbasMobile.length > 1 ? (
+              <div
+                role="tablist"
+                className="flex gap-1 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_92%,transparent)] px-3 backdrop-blur-md lg:hidden"
+              >
+                {subAbasMobile.map((sub) => {
+                  const ativo =
+                    sub.href === "/painel/agenda"
+                      ? pathname === "/painel/agenda"
+                      : pathname.startsWith(sub.href);
+                  return (
+                    <Link
+                      key={sub.href}
+                      href={sub.href}
+                      role="tab"
+                      aria-selected={ativo}
+                      onClick={() => marcarNavPendente(sub.href)}
+                      className={`-mb-px flex-1 border-b-2 px-3 py-2.5 text-center text-sm font-semibold transition ${
+                        ativo
+                          ? "border-[var(--accent)] text-[var(--ink)]"
+                          : "border-transparent text-[var(--muted)]"
+                      }`}
+                    >
+                      {sub.label}
+                    </Link>
+                  );
+                })}
+              </div>
+            ) : null}
+          </div>
         ) : null}
         <div className="flex-1">
           {navPendente ? <PainelSkeleton /> : children}
@@ -590,16 +608,18 @@ export function PainelShell({
       {showBarbeariaNav ? (
         <nav
           aria-label="Navegação principal"
-          className="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_94%,transparent)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+          className="fixed inset-x-0 bottom-0 z-30 flex items-stretch overflow-x-auto border-t border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_94%,transparent)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md [scrollbar-width:none] lg:hidden [&::-webkit-scrollbar]:hidden"
         >
-          {navMobile.map((item) => {
-            const active =
-              item.href === "/painel/home" || item.href === "/painel/dashboard"
+          {navBarra.map((item) => {
+            const active = item.href.startsWith("/painel/configuracoes")
+              ? pathname.startsWith("/painel/configuracoes")
+              : item.href === "/painel/home" ||
+                  item.href === "/painel/dashboard"
                 ? pathname === item.href
                 : pathname.startsWith(item.href);
             return (
               <Link
-                key={item.href}
+                key={item.label}
                 href={item.href}
                 aria-label={item.label}
                 aria-current={active ? "page" : undefined}
@@ -611,17 +631,19 @@ export function PainelShell({
               </Link>
             );
           })}
-          <button
-            type="button"
-            onClick={() => setMenuAberto(true)}
-            aria-label="Mais opções"
-            aria-expanded={menuAberto}
-            aria-controls="painel-menu"
-            className={navMobileClass(false)}
-          >
-            <MenuIcon small />
-            <span>Mais</span>
-          </button>
+          <div className="flex shrink-0 items-center">
+            <PagamentoBell status={pagamentoStatus} />
+          </div>
+          <form action={logout} className="flex">
+            <button
+              type="submit"
+              aria-label="Sair"
+              className={navMobileClass(false)}
+            >
+              <LogoutIcon />
+              <span>Sair</span>
+            </button>
+          </form>
         </nav>
       ) : null}
     </div>
@@ -629,7 +651,7 @@ export function PainelShell({
 }
 
 function navMobileClass(active: boolean) {
-  return `flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[11px] font-medium transition ${
+  return `flex min-w-[4.5rem] shrink-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[11px] font-medium transition ${
     active ? "text-[var(--accent)]" : "text-[var(--ink-soft)]"
   }`;
 }
@@ -773,26 +795,6 @@ function NavIcon({ name }: { name: NavIconName }) {
     <svg {...common}>
       <circle cx="12" cy="12" r="3" />
       <path d="M19.4 15a1.65 1.65 0 0 0 .33 1.82l.06.06a2 2 0 1 1-2.83 2.83l-.06-.06a1.65 1.65 0 0 0-1.82-.33 1.65 1.65 0 0 0-1 1.51V21a2 2 0 1 1-4 0v-.09A1.65 1.65 0 0 0 9 19.4a1.65 1.65 0 0 0-1.82.33l-.06.06a2 2 0 1 1-2.83-2.83l.06-.06A1.65 1.65 0 0 0 4.68 15a1.65 1.65 0 0 0-1.51-1H3a2 2 0 1 1 0-4h.09A1.65 1.65 0 0 0 4.6 9a1.65 1.65 0 0 0-.33-1.82l-.06-.06a2 2 0 1 1 2.83-2.83l.06.06A1.65 1.65 0 0 0 9 4.68a1.65 1.65 0 0 0 1-1.51V3a2 2 0 1 1 4 0v.09a1.65 1.65 0 0 0 1 1.51 1.65 1.65 0 0 0 1.82-.33l.06-.06a2 2 0 1 1 2.83 2.83l-.06.06A1.65 1.65 0 0 0 19.4 9a1.65 1.65 0 0 0 1.51 1H21a2 2 0 1 1 0 4h-.09a1.65 1.65 0 0 0-1.51 1z" />
-    </svg>
-  );
-}
-
-function MenuIcon({ small = false }: { small?: boolean }) {
-  return (
-    <svg
-      xmlns="http://www.w3.org/2000/svg"
-      viewBox="0 0 24 24"
-      fill="none"
-      stroke="currentColor"
-      strokeWidth="1.8"
-      strokeLinecap="round"
-      strokeLinejoin="round"
-      className={small ? "size-5" : "size-6"}
-      aria-hidden
-    >
-      <line x1="4" y1="7" x2="20" y2="7" />
-      <line x1="4" y1="12" x2="20" y2="12" />
-      <line x1="4" y1="17" x2="20" y2="17" />
     </svg>
   );
 }

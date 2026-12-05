@@ -17,7 +17,7 @@ export function BarbeariaAtivaBanner({ nome }: { nome: string }) {
   }
 
   return (
-    <div className="sticky top-0 z-20 flex items-center gap-3 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_92%,transparent)] px-4 py-2 backdrop-blur-md">
+    <div className="flex items-center gap-3 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_92%,transparent)] px-4 py-2 backdrop-blur-md">
       <div className="min-w-0 flex-1">
         <p className="text-[10px] font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
           Gerenciando barbearia
