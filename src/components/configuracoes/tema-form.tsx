@@ -25,6 +25,11 @@ type TemaFormProps = {
   temaAtual: TemaMarcaId;
   coresAtuais: TemaCoresCustom | null;
   fundoAtual?: string | null;
+  /** Por padrão salva na barbearia; o super admin passa as ações da plataforma. */
+  acaoTema?: (prev: FormState, fd: FormData) => Promise<FormState>;
+  acaoFundo?: (prev: FormState, fd: FormData) => Promise<FormState>;
+  /** Quando definido, desliga o envio de imagem e oferece este fundo como padrão. */
+  fundoPadrao?: string;
 };
 
 type Aba = "prontos" | "personalizar" | "fundo";
@@ -59,13 +64,16 @@ export function TemaForm({
   temaAtual,
   coresAtuais,
   fundoAtual = null,
+  acaoTema = atualizarTemaMarca,
+  acaoFundo = atualizarFundoPainel,
+  fundoPadrao,
 }: TemaFormProps) {
   const [stateTema, formActionTema, pendingTema] = useActionState(
-    atualizarTemaMarca,
+    acaoTema,
     initial,
   );
   const [stateFundo, formActionFundo, pendingFundo] = useActionState(
-    atualizarFundoPainel,
+    acaoFundo,
     initial,
   );
 
@@ -266,6 +274,7 @@ export function TemaForm({
             value={fundoValor}
             onChange={setFundoValor}
             onFileChange={setFundoArquivo}
+            fundoPadrao={fundoPadrao}
           />
 
           {stateFundo.error ? (

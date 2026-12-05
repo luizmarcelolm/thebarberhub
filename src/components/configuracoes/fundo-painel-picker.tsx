@@ -15,6 +15,8 @@ type FundoPainelPickerProps = {
   value: string;
   onChange: (valor: string) => void;
   onFileChange: (file: File | null) => void;
+  /** Se definido: sem upload de imagem; mostra botão para voltar a este fundo. */
+  fundoPadrao?: string;
 };
 
 function aplicarPreview(valor: string) {
@@ -29,6 +31,7 @@ export function FundoPainelPicker({
   value,
   onChange,
   onFileChange,
+  fundoPadrao,
 }: FundoPainelPickerProps) {
   const inputRef = useRef<HTMLInputElement>(null);
   const [customPreview, setCustomPreview] = useState<string | null>(() =>
@@ -124,13 +127,32 @@ export function FundoPainelPicker({
         >
           Sem imagem de fundo
         </button>
-        <button
-          type="button"
-          onClick={() => inputRef.current?.click()}
-          className="btn-ghost text-sm"
-        >
-          Adicionar imagem de fundo
-        </button>
+        {fundoPadrao ? (
+          <button
+            type="button"
+            onClick={() => {
+              onFileChange(null);
+              onChange(fundoPadrao);
+              aplicarPreview(fundoPadrao);
+            }}
+            aria-pressed={selecionado === fundoPadrao}
+            className={`rounded-lg border px-4 py-2 text-sm font-medium transition ${
+              selecionado === fundoPadrao
+                ? "border-[var(--accent)] bg-[color-mix(in_srgb,var(--accent)_14%,transparent)] text-[var(--ink)]"
+                : "border-[var(--line)] text-[var(--ink-soft)] hover:border-[var(--ink-soft)] hover:text-[var(--ink)]"
+            }`}
+          >
+            Fundo padrão
+          </button>
+        ) : (
+          <button
+            type="button"
+            onClick={() => inputRef.current?.click()}
+            className="btn-ghost text-sm"
+          >
+            Adicionar imagem de fundo
+          </button>
+        )}
         <input
           ref={inputRef}
           type="file"
@@ -138,9 +160,10 @@ export function FundoPainelPicker({
           onChange={onFile}
           className="hidden"
         />
-        {customPreview ||
-        (fundoPainelEhCustom(selecionado) &&
-          !isFundoPainelPresetId(selecionado)) ? (
+        {!fundoPadrao &&
+        (customPreview ||
+          (fundoPainelEhCustom(selecionado) &&
+            !isFundoPainelPresetId(selecionado))) ? (
           <div className="flex items-center gap-2">
             {/* eslint-disable-next-line @next/next/no-img-element */}
             <img

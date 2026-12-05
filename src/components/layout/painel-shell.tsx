@@ -21,6 +21,7 @@ const ROTAS_PLATAFORMA = [
   "/painel/dashboard",
   "/painel/barbearias",
   "/painel/receita",
+  "/painel/aparencia",
 ];
 
 type PainelShellProps = {
@@ -216,6 +217,7 @@ export function PainelShell({
           { href: "/painel/dashboard", label: "Dashboard", icon: "dashboard" },
           { href: "/painel/barbearias", label: "Barbearias", icon: "barbearias" },
           { href: "/painel/receita", label: "Faturamento", icon: "receita" },
+          { href: "/painel/aparencia", label: "Tema", icon: "tema" },
         ]
     : isAdmin
       ? [
@@ -252,7 +254,7 @@ export function PainelShell({
         { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
       ]
     : isSuperAdmin && !modoLoja
-      ? navItems
+      ? navItems.slice(0, 3) // Tema fica na gaveta ("Mais")
       : navItems
           .filter((i) =>
             [

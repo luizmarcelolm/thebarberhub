@@ -8,7 +8,12 @@ import {
   FUNDO_SUPER_ADMIN,
   resolverFundoPainelUrl,
 } from "@/lib/fundos-painel";
+import {
+  TEMA_PLATAFORMA_COOKIE,
+  parseTemaPlataforma,
+} from "@/lib/tema-plataforma";
 import { parseTemaCores, type TemaMarcaId } from "@/lib/temas-marca";
+import { cookies } from "next/headers";
 
 export default async function PainelLayout({
   children,
@@ -33,10 +38,18 @@ export default async function PainelLayout({
 
   let temaMarca: TemaMarcaId | null = null;
   let temaCores = null as ReturnType<typeof parseTemaCores>;
-  // Super admin: fundo fixo da plataforma (não herda o da loja).
+  // Super admin: aparência própria da plataforma (não herda a da loja).
   let fundoPainelUrl: string | null = isSuperAdmin
     ? FUNDO_SUPER_ADMIN
     : resolverFundoPainelUrl("atelier");
+
+  if (isSuperAdmin) {
+    const jar = await cookies();
+    const tema = parseTemaPlataforma(jar.get(TEMA_PLATAFORMA_COOKIE)?.value);
+    temaMarca = tema.tema_marca;
+    temaCores = tema.tema_cores;
+    fundoPainelUrl = resolverFundoPainelUrl(tema.fundo);
+  }
   let barbeariaSelecionadaNome: string | null = null;
 
   if (isSuperAdmin && barbeariaAtivaId) {
