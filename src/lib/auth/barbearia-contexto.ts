@@ -26,7 +26,7 @@ export async function requireBarbeariaAtiva(usuario: Usuario): Promise<string> {
   const id = await getBarbeariaAtivaId(usuario);
   if (!id) {
     redirect(
-      usuario.papel === "super_admin" ? "/painel/barbearias" : "/painel",
+      usuario.papel === "super_admin" ? "/painel/dashboard?aba=barbearias" : "/painel",
     );
   }
   return id;

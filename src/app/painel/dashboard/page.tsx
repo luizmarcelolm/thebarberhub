@@ -1,18 +1,28 @@
 import { AdminDashboard } from "@/components/dashboard/admin-dashboard";
-import { GerarConviteAdmin } from "@/components/convites/gerar-convite-admin";
+import {
+  DashboardAbas,
+  type AbaDashboard,
+} from "@/components/dashboard/dashboard-abas";
 import { FuncionarioDashboard } from "@/components/dashboard/funcionario-dashboard";
 import {
   listarAgendamentosBarbearia,
   listarAgendamentosMembro,
+  listarAgendamentosPlataforma,
 } from "@/lib/agendamentos";
+import { listarHistoricoPagamentosPlataforma } from "@/app/painel/actions";
 import { requireBarbeariaAtiva } from "@/lib/auth/barbearia-contexto";
 import { requirePagamentoAtivo } from "@/lib/auth/require-pagamento-ativo";
 import { requireUsuario } from "@/lib/auth/require-usuario";
 import { listarFuncionariosBarbearia } from "@/lib/equipe";
 import { createClient } from "@/lib/supabase/server";
+import type { Barbearia } from "@/lib/types";
 import { redirect } from "next/navigation";
 
-export default async function DashboardPage() {
+export default async function DashboardPage({
+  searchParams,
+}: {
+  searchParams: Promise<{ aba?: string }>;
+}) {
   const usuario = await requireUsuario();
 
   if (usuario.papel === "funcionario") {
@@ -51,9 +61,26 @@ export default async function DashboardPage() {
   }
 
   const supabase = await createClient();
-  const { count } = await supabase
-    .from("barbearias")
-    .select("id", { count: "exact", head: true });
+
+  const [barbeariasRes, agendamentos, historicoPagamentos] = await Promise.all([
+    supabase
+      .from("barbearias")
+      .select(
+        "id, nome, nome_responsavel, slug, pago_ate, mensalidade, criado_em, atualizado_em, logo_url, foto_url, sobre, whatsapp, email, endereco_rua, endereco_numero, endereco_bairro, endereco_cidade",
+      )
+      .order("nome", { ascending: true }),
+    listarAgendamentosPlataforma(),
+    listarHistoricoPagamentosPlataforma(),
+  ]);
+
+  const barbearias = ((barbeariasRes.data ?? []) as Barbearia[]).map((b) => ({
+    ...b,
+    mensalidade: Number(b.mensalidade ?? 99.9) || 99.9,
+  }));
+
+  const { aba } = await searchParams;
+  const abaInicial: AbaDashboard =
+    aba === "barbearias" || aba === "faturamento" ? aba : "convites";
 
   return (
     <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-10">
@@ -62,37 +89,12 @@ export default async function DashboardPage() {
         <h1 className="page-title mt-2">Olá, {usuario.nome.split(" ")[0]}</h1>
       </div>
 
-      <div className="mt-6 space-y-6 animate-enter">
-        <div className="grid gap-4 sm:grid-cols-2">
-          <section className="surface p-6">
-            <h2 className="font-display text-lg font-semibold tracking-tight">
-              Barbearias
-            </h2>
-            <p className="mt-6 font-display text-4xl font-semibold tracking-tight">
-              {count ?? 0}
-            </p>
-            <p className="muted mt-1 text-sm">cadastradas</p>
-          </section>
-
-          <section className="surface p-6">
-            <h2 className="font-display text-lg font-semibold tracking-tight">
-              Seu acesso
-            </h2>
-            <p className="muted mt-3 text-sm leading-relaxed">
-              Super admin — visão de toda a plataforma.
-            </p>
-          </section>
-        </div>
-
-        <section className="surface p-6">
-          <h2 className="font-display text-lg font-semibold tracking-tight">
-            Convites de admin
-          </h2>
-          <div className="mt-5">
-            <GerarConviteAdmin />
-          </div>
-        </section>
-      </div>
+      <DashboardAbas
+        barbearias={barbearias}
+        agendamentos={agendamentos}
+        historicoPagamentos={historicoPagamentos}
+        abaInicial={abaInicial}
+      />
     </main>
   );
 }

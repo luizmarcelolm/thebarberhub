@@ -12,7 +12,7 @@ export function BarbeariaAtivaBanner({ nome }: { nome: string }) {
   function sair() {
     start(async () => {
       const res = await selecionarBarbeariaPainel("");
-      if (res.ok) router.push("/painel/barbearias");
+      if (res.ok) router.push("/painel/dashboard?aba=barbearias");
     });
   }
 

@@ -19,8 +19,6 @@ const MENU_STORAGE_KEY = "painel-menu-recolhido";
 /** Telas da plataforma (super admin), fora do contexto de uma barbearia. */
 const ROTAS_PLATAFORMA = [
   "/painel/dashboard",
-  "/painel/barbearias",
-  "/painel/receita",
   "/painel/aparencia",
 ];
 
@@ -200,8 +198,6 @@ export function PainelShell({
         ]
       : [
           { href: "/painel/dashboard", label: "Dashboard", icon: "dashboard" },
-          { href: "/painel/barbearias", label: "Barbearias", icon: "barbearias" },
-          { href: "/painel/receita", label: "Faturamento", icon: "receita" },
           { href: "/painel/aparencia", label: "Tema", icon: "tema" },
         ]
     : isAdmin
