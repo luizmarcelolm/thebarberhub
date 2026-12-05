@@ -15,7 +15,7 @@ type GerenciarFuncionarioProps = {
 };
 
 const btnPadrao =
-  "inline-flex h-9 min-w-0 flex-1 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--paper)] px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink)] transition hover:border-[var(--accent)]";
+  "inline-flex h-9 min-w-[5.5rem] flex-1 basis-[30%] items-center justify-center whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--paper)] px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink)] transition hover:border-[var(--accent)]";
 
 export function GerenciarFuncionario({
   funcionario,
@@ -94,12 +94,6 @@ function ModalFuncionario({
                 {funcionario.nome.slice(0, 1).toUpperCase()}
               </div>
             )}
-            <div className="min-w-0 text-sm text-[var(--muted)]">
-              <p>ID interno (somente leitura)</p>
-              <p className="truncate font-mono text-xs text-[var(--ink-soft)]">
-                {funcionario.id}
-              </p>
-            </div>
           </div>
 
           <Field

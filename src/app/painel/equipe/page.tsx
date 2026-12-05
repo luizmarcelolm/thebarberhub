@@ -18,7 +18,7 @@ import { createClient } from "@/lib/supabase/server";
 import type { Usuario } from "@/lib/types";
 
 const btnAcao =
-  "inline-flex h-9 min-w-0 flex-1 items-center justify-center rounded-lg border border-[var(--line)] bg-[var(--paper)] px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink)] transition hover:border-[var(--accent)]";
+  "inline-flex h-9 min-w-[5.5rem] flex-1 basis-[30%] items-center justify-center whitespace-nowrap rounded-lg border border-[var(--line)] bg-[var(--paper)] px-1 text-[11px] font-semibold uppercase tracking-[0.08em] text-[var(--ink)] transition hover:border-[var(--accent)]";
 
 export default async function EquipePage() {
   const usuario = await requireUsuario();
@@ -126,7 +126,7 @@ function FuncionarioLinha({
 
   return (
     <li className="flex flex-col gap-4 py-4">
-      <div className="flex min-w-0 items-center gap-3">
+      <div className="flex min-w-0 items-start gap-3">
         {funcionario.foto_url ? (
           // eslint-disable-next-line @next/next/no-img-element
           <img
@@ -142,20 +142,26 @@ function FuncionarioLinha({
             {funcionario.nome.slice(0, 1).toUpperCase()}
           </div>
         )}
-        <div className="min-w-0">
-          <p className="truncate font-medium text-[var(--ink)]">
-            {funcionario.nome}
-          </p>
+        <div className="min-w-0 flex-1">
+          <div className="flex items-start justify-between gap-2">
+            <p className="truncate font-medium text-[var(--ink)]">
+              {funcionario.nome}
+            </p>
+            <span
+              className={`inline-flex shrink-0 rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] ${
+                funcionario.pausado
+                  ? "bg-amber-400/15 text-amber-300"
+                  : "bg-emerald-500/15 text-emerald-400"
+              }`}
+            >
+              {funcionario.pausado ? "Pausado" : "Ativo"}
+            </span>
+          </div>
           <p className="mt-0.5 truncate text-sm text-[var(--muted)]">
             {funcionario.telefone || "Sem telefone"}
             {funcionario.idade != null ? ` · ${funcionario.idade} anos` : ""}
           </p>
           <div className="mt-1.5 flex flex-wrap gap-1.5">
-            {funcionario.pausado ? (
-              <span className="inline-flex rounded-full bg-amber-400/15 px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-amber-300">
-                Pausado
-              </span>
-            ) : null}
             <Badge
               on={funcionario.pode_ver_todos}
               labelOn="Vê toda a equipe"
@@ -199,6 +205,7 @@ function FuncionarioLinha({
   );
 }
 
+/** Mostra só o estado atual do funcionário, em cinza. */
 function Badge({
   on,
   labelOn,
@@ -209,13 +216,7 @@ function Badge({
   labelOff: string;
 }) {
   return (
-    <span
-      className={`inline-flex rounded-full px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] ${
-        on
-          ? "bg-emerald-500/15 text-emerald-400"
-          : "bg-[color-mix(in_srgb,var(--line)_55%,transparent)] text-[var(--muted)]"
-      }`}
-    >
+    <span className="inline-flex rounded-full bg-[color-mix(in_srgb,var(--line)_55%,transparent)] px-2 py-0.5 text-[10px] font-semibold uppercase tracking-[0.1em] text-[var(--muted)]">
       {on ? labelOn : labelOff}
     </span>
   );
