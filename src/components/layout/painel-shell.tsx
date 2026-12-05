@@ -231,6 +231,24 @@ export function PainelShell({
         : [];
 
 
+  const navMobile: NavItem[] = (
+    isFuncionario
+      ? ([
+          { href: "/painel/dashboard", label: "Dashboard", icon: "dashboard" },
+          { href: "/painel/agenda", label: "Agenda", icon: "agenda" },
+          { href: "/painel/home", label: "Home", icon: "home" },
+          { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
+        ] as NavItem[])
+      : navItems.filter((i) =>
+          [
+            "/painel/dashboard",
+            "/painel/agenda",
+            "/painel/equipe",
+            "/painel/servicos",
+          ].includes(i.href),
+        )
+  ).slice(0, 4);
+
   const mostrarConfigLoja =
     (isAdmin && !isSuperAdmin) || (isSuperAdmin && temBarbeariaSelecionada);
 
@@ -293,7 +311,7 @@ export function PainelShell({
       />
 
       {showBarbeariaNav ? (
-        <header className="relative z-30 flex h-14 shrink-0 items-center gap-2 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_90%,transparent)] px-3 backdrop-blur-md lg:hidden">
+        <header className="relative z-30 flex h-14 shrink-0 items-center gap-2 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_90%,transparent)] px-3 pt-[env(safe-area-inset-top)] backdrop-blur-md lg:hidden max-lg:h-[calc(3.5rem+env(safe-area-inset-top))]">
           <button
             type="button"
             onClick={() => setMenuAberto(true)}
@@ -547,7 +565,13 @@ export function PainelShell({
         </aside>
       ) : null}
 
-      <div className="relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-transparent">
+      <div
+        className={`relative z-0 flex min-h-0 min-w-0 flex-1 flex-col overflow-y-auto overscroll-contain bg-transparent ${
+          showBarbeariaNav
+            ? "max-lg:pb-[calc(4.25rem+env(safe-area-inset-bottom))]"
+            : ""
+        }`}
+      >
         {!showBarbeariaNav ? (
           <header className="flex h-14 shrink-0 items-center justify-between gap-3 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_90%,transparent)] px-5 backdrop-blur-md sm:px-8">
             <BrandLogo href="/" className="h-8 w-auto" />
@@ -570,8 +594,52 @@ export function PainelShell({
           {navPendente ? <PainelSkeleton /> : children}
         </div>
       </div>
+
+      {showBarbeariaNav ? (
+        <nav
+          aria-label="Navegação principal"
+          className="fixed inset-x-0 bottom-0 z-30 flex items-stretch justify-around border-t border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_94%,transparent)] pb-[env(safe-area-inset-bottom)] backdrop-blur-md lg:hidden"
+        >
+          {navMobile.map((item) => {
+            const active =
+              item.href === "/painel/home" || item.href === "/painel/dashboard"
+                ? pathname === item.href
+                : pathname.startsWith(item.href);
+            return (
+              <Link
+                key={item.href}
+                href={item.href}
+                aria-label={item.label}
+                aria-current={active ? "page" : undefined}
+                onClick={() => marcarNavPendente(item.href)}
+                className={navMobileClass(active)}
+              >
+                <NavIcon name={item.icon} />
+                <span>{item.label}</span>
+              </Link>
+            );
+          })}
+          <button
+            type="button"
+            onClick={() => setMenuAberto(true)}
+            aria-label="Mais opções"
+            aria-expanded={menuAberto}
+            aria-controls="painel-menu"
+            className={navMobileClass(false)}
+          >
+            <MenuIcon small />
+            <span>Mais</span>
+          </button>
+        </nav>
+      ) : null}
     </div>
   );
+}
+
+function navMobileClass(active: boolean) {
+  return `flex min-w-0 flex-1 flex-col items-center justify-center gap-0.5 px-1 py-2 text-[11px] font-medium transition ${
+    active ? "text-[var(--accent)]" : "text-[var(--ink-soft)]"
+  }`;
 }
 
 function navClass(active: boolean, recolhido: boolean) {
@@ -698,7 +766,7 @@ function NavIcon({ name }: { name: NavIconName }) {
   );
 }
 
-function MenuIcon() {
+function MenuIcon({ small = false }: { small?: boolean }) {
   return (
     <svg
       xmlns="http://www.w3.org/2000/svg"
@@ -708,7 +776,7 @@ function MenuIcon() {
       strokeWidth="1.8"
       strokeLinecap="round"
       strokeLinejoin="round"
-      className="size-6"
+      className={small ? "size-5" : "size-6"}
       aria-hidden
     >
       <line x1="4" y1="7" x2="20" y2="7" />

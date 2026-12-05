@@ -1,4 +1,4 @@
-import type { Metadata } from "next";
+import type { Metadata, Viewport } from "next";
 import { Arvo, Source_Sans_3, Syne } from "next/font/google";
 import "./globals.css";
 
@@ -18,12 +18,24 @@ const arvo = Arvo({
   weight: ["400", "700"],
 });
 
+export const viewport: Viewport = {
+  width: "device-width",
+  initialScale: 1,
+  viewportFit: "cover",
+  themeColor: "#12100c",
+};
+
 export const metadata: Metadata = {
+  appleWebApp: {
+    capable: true,
+    title: "Barber Hub",
+    statusBarStyle: "black-translucent",
+  },
   title: "The Barber Hub",
   description: "SaaS multi-tenant para barbearias",
   icons: {
     icon: [{ url: "/brand/logo-emblema.png", type: "image/png" }],
-    apple: [{ url: "/brand/logo-emblema.png", type: "image/png" }],
+    apple: [{ url: "/icons/icon-192.png", type: "image/png" }],
   },
 };
 
