@@ -2,16 +2,13 @@
 
 import { useMemo, useState } from "react";
 import {
-  CardsTotais,
   PeriodoFiltros,
-  SecaoGrafico,
+  QuatroInfos,
   calcularTotais,
   faixaPeriodo,
   filtrarPorFaixa,
-  montarPontosGrafico,
   toInputDate,
   type Periodo,
-  type SerieGrafico,
 } from "@/components/dashboard/dashboard-shared";
 import type { Agendamento } from "@/lib/types";
 
@@ -28,11 +25,6 @@ export function FuncionarioDashboard({
   const [periodo, setPeriodo] = useState<Periodo>("mes");
   const [de, setDe] = useState(hoje);
   const [ate, setAte] = useState(hoje);
-  const [seriesAtivas, setSeriesAtivas] = useState<SerieGrafico[]>([
-    "concluido",
-    "pendente",
-    "cancelado",
-  ]);
 
   const faixa = useMemo(
     () => faixaPeriodo(periodo, de, ate),
@@ -46,29 +38,15 @@ export function FuncionarioDashboard({
 
   const totais = useMemo(() => calcularTotais(filtrados), [filtrados]);
 
-  const pontosGrafico = useMemo(
-    () => montarPontosGrafico(filtrados, periodo, faixa),
-    [faixa, filtrados, periodo],
-  );
-
-  function toggleSerie(id: SerieGrafico) {
-    setSeriesAtivas((atual) => {
-      if (atual.includes(id)) {
-        if (atual.length === 1) return atual;
-        return atual.filter((s) => s !== id);
-      }
-      return [...atual, id];
-    });
-  }
-
   return (
-    <main className="mx-auto w-full max-w-5xl px-5 py-10 sm:px-8 sm:py-12">
-      <div className="animate-enter">
-        <p className="eyebrow">Dashboard</p>
-        <h1 className="page-title mt-2">Olá, {nome.split(" ")[0]}</h1>
-        <p className="muted mt-2 max-w-xl text-[15px] leading-relaxed">
-          Resumo dos seus atendimentos no período.
-        </p>
+    <main className="mx-auto w-full max-w-6xl px-5 pb-10 sm:px-8 sm:pb-12">
+      <div className="sticky top-0 z-10 -mx-5 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_92%,transparent)] px-5 py-4 backdrop-blur-md sm:-mx-8 sm:px-8 sm:py-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="eyebrow">Dashboard</p>
+          <p className="truncate font-display text-lg font-semibold tracking-tight text-[var(--ink)] sm:text-xl">
+            Olá, {nome.split(" ")[0]}
+          </p>
+        </div>
       </div>
 
       <PeriodoFiltros
@@ -80,14 +58,12 @@ export function FuncionarioDashboard({
         onAte={setAte}
       />
 
-      <CardsTotais totais={totais} />
-
-      <SecaoGrafico
-        pontos={pontosGrafico}
-        seriesAtivas={seriesAtivas}
-        periodo={periodo}
-        onToggleSerie={toggleSerie}
-      />
+      <section className="surface mt-6 p-4 sm:p-5">
+        <p className="text-xs font-semibold uppercase tracking-[0.12em] text-[var(--muted)]">
+          Seus atendimentos no período
+        </p>
+        <QuatroInfos totais={totais} tamanho="grande" />
+      </section>
     </main>
   );
 }

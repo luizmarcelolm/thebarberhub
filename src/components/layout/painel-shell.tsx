@@ -291,6 +291,13 @@ export function PainelShell({
     "/painel/links",
     "/painel/tema",
   ];
+  // Funcionário: só o que ele acessa (agenda própria, atendimento avulso e equipe).
+  const ROTAS_GRUPO_FUNC_AGENDA = ["/painel/agenda", "/painel/equipe"];
+  const abasFuncAgenda: NavSubItem[] = [
+    { href: "/painel/agenda", label: "Agenda" },
+    { href: "/painel/agenda/avulso", label: "Sem agendamento" },
+    { href: "/painel/equipe", label: "Equipe" },
+  ];
   const abasServicos: NavSubItem[] = [
     { href: "/painel/equipe", label: "Equipe" },
     { href: "/painel/agenda", label: "Agenda" },
@@ -334,8 +341,12 @@ export function PainelShell({
     ? [
         { href: "/painel/home", label: "Home", icon: "home" },
         { href: "/painel/dashboard", label: "Dashboard", icon: "dashboard" },
-        { href: "/painel/agenda", label: "Agenda", icon: "agenda" },
-        { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
+        {
+          href: "/painel/agenda",
+          label: "Agenda",
+          icon: "agenda",
+          grupo: ROTAS_GRUPO_FUNC_AGENDA,
+        },
         { href: "/painel/configuracoes/adm", label: "Perfil", icon: "config" },
       ]
     : [...navItems, ...itemConfig];
@@ -348,8 +359,9 @@ export function PainelShell({
         : []
     : pathname.startsWith("/painel/configuracoes") && mostrarConfigLoja
       ? configSubs
-      : isFuncionario && pathname.startsWith("/painel/agenda")
-        ? agendaSubs
+      : isFuncionario &&
+          ROTAS_GRUPO_FUNC_AGENDA.some((r) => pathname.startsWith(r))
+        ? abasFuncAgenda
         : [];
 
   // Navegação "voltar" do celular: tela inicial do perfil pergunta se quer sair;
