@@ -51,17 +51,19 @@ export default async function HomePainelPage() {
   const produtos = servicos.filter((s) => s.categoria === "produtos");
 
   return (
-    <main className="w-full px-3 py-6 pb-36 sm:px-4 sm:py-8 sm:pb-32 lg:px-5 lg:pb-24">
+    <main className="w-full px-3 py-6 pb-6 sm:px-4 sm:py-8 lg:px-5 lg:pb-24">
       <div className="mx-auto flex w-full max-w-6xl animate-enter flex-col items-center">
-        <div className="flex w-full justify-center">
-          <BarbeariaLogo
-            nome={barbearia.nome}
-            logoUrl={barbearia.logo_url}
-            moldura={barbearia.logo_moldura}
-          />
-        </div>
-
         <HomeAbas
+          cabecalho={
+            <BarbeariaLogo
+              nome={barbearia.nome}
+              logoUrl={barbearia.logo_url}
+              moldura={barbearia.logo_moldura}
+              compacto
+              className="max-sm:!p-1"
+              imgClassName="h-auto max-h-12 w-auto max-w-[min(60%,200px)] object-contain drop-shadow-sm sm:max-h-44 sm:max-w-[min(100%,380px)]"
+            />
+          }
           sobre={
             <SobreBarbearia
               nome={barbearia.nome}
@@ -104,6 +106,7 @@ export default async function HomePainelPage() {
 
       <BarbeariaContato
         rodape
+        fixoNoCelular={false}
         endereco_rua={barbearia.endereco_rua}
         endereco_numero={barbearia.endereco_numero}
         endereco_bairro={barbearia.endereco_bairro}

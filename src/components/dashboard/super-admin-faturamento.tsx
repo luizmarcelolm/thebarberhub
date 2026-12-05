@@ -3,12 +3,12 @@
 import { useMemo, useState } from "react";
 import {
   PeriodoFiltros,
+  QuatroInfos,
   calcularTotais,
   faixaPeriodo,
   filtrarPorFaixa,
   toInputDate,
   type Periodo,
-  type TotaisPeriodo,
 } from "@/components/dashboard/dashboard-shared";
 import { formatarPreco } from "@/lib/servicos-format";
 import { statusPagamento } from "@/lib/pagamento";
@@ -440,72 +440,6 @@ function ReceitaBarbearias({
           ))}
         </ul>
       </section>
-    </div>
-  );
-}
-
-function QuatroInfos({
-  totais,
-  tamanho,
-}: {
-  totais: TotaisPeriodo;
-  tamanho: "grande" | "compacto";
-}) {
-  const grande = tamanho === "grande";
-  const itens = [
-    {
-      titulo: "Concluídos",
-      qtd: totais.concluido,
-      valor: totais.valorConcluido,
-      cor: "text-emerald-400",
-    },
-    {
-      titulo: "Pendentes",
-      qtd: totais.pendente,
-      valor: totais.valorPendente,
-      cor: "text-amber-300",
-    },
-    {
-      titulo: "Cancelados",
-      qtd: totais.cancelado,
-      valor: totais.valorCancelado,
-      cor: "text-rose-400",
-    },
-    {
-      titulo: "Total",
-      qtd: totais.total,
-      valor: totais.valorTotal,
-      cor: "text-[var(--ink)]",
-    },
-  ];
-
-  return (
-    <div
-      className={`grid grid-cols-4 divide-x divide-[var(--line)] ${
-        grande ? "mt-4" : "mt-3"
-      }`}
-    >
-      {itens.map((i) => (
-        <div key={i.titulo} className="min-w-0 px-1.5 first:pl-0 last:pr-0 sm:px-3">
-          <p className="truncate text-[9px] font-semibold uppercase tracking-[0.06em] text-[var(--muted)] sm:text-[10px] sm:tracking-[0.1em]">
-            {i.titulo}
-          </p>
-          <p
-            className={`mt-1 font-display font-semibold ${i.cor} ${
-              grande ? "text-2xl sm:text-3xl" : "text-lg sm:text-xl"
-            }`}
-          >
-            {i.qtd}
-          </p>
-          <p
-            className={`mt-0.5 font-semibold tabular-nums ${i.cor} ${
-              grande ? "text-[11px] sm:text-base" : "text-[10px] sm:text-sm"
-            }`}
-          >
-            {formatarPreco(i.valor)}
-          </p>
-        </div>
-      ))}
     </div>
   );
 }

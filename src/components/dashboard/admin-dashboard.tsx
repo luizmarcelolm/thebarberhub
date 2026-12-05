@@ -2,17 +2,13 @@
 
 import { useMemo, useState } from "react";
 import {
-  CardStat,
-  CardsTotais,
   PeriodoFiltros,
-  SecaoGrafico,
+  QuatroInfos,
   calcularTotais,
   faixaPeriodo,
   filtrarPorFaixa,
-  montarPontosGrafico,
   toInputDate,
   type Periodo,
-  type SerieGrafico,
 } from "@/components/dashboard/dashboard-shared";
 import type { Agendamento, Usuario } from "@/lib/types";
 
@@ -32,11 +28,6 @@ export function AdminDashboard({
   const [de, setDe] = useState(hoje);
   const [ate, setAte] = useState(hoje);
   const [funcionarioId, setFuncionarioId] = useState<string>("todos");
-  const [seriesAtivas, setSeriesAtivas] = useState<SerieGrafico[]>([
-    "concluido",
-    "pendente",
-    "cancelado",
-  ]);
 
   const faixa = useMemo(
     () => faixaPeriodo(periodo, de, ate),
@@ -46,18 +37,6 @@ export function AdminDashboard({
   const noPeriodo = useMemo(
     () => filtrarPorFaixa(agendamentos, faixa.inicio, faixa.fim),
     [agendamentos, faixa],
-  );
-
-  const filtrados = useMemo(() => {
-    if (funcionarioId === "todos") return noPeriodo;
-    return noPeriodo.filter((a) => a.membro_id === funcionarioId);
-  }, [noPeriodo, funcionarioId]);
-
-  const totais = useMemo(() => calcularTotais(filtrados), [filtrados]);
-
-  const pontosGrafico = useMemo(
-    () => montarPontosGrafico(filtrados, periodo, faixa),
-    [faixa, filtrados, periodo],
   );
 
   const cardsFuncionarios = useMemo(() => {
@@ -75,24 +54,15 @@ export function AdminDashboard({
     });
   }, [funcionarios, funcionarioId, noPeriodo]);
 
-  function toggleSerie(id: SerieGrafico) {
-    setSeriesAtivas((atual) => {
-      if (atual.includes(id)) {
-        if (atual.length === 1) return atual;
-        return atual.filter((s) => s !== id);
-      }
-      return [...atual, id];
-    });
-  }
-
   return (
-    <main className="mx-auto w-full max-w-6xl px-5 py-10 sm:px-8 sm:py-12">
-      <div className="animate-enter">
-        <p className="eyebrow">Dashboard</p>
-        <h1 className="page-title mt-2">Olá, {nomeAdmin.split(" ")[0]}</h1>
-        <p className="muted mt-2 max-w-xl text-[15px] leading-relaxed">
-          Faturamento da equipe no período.
-        </p>
+    <main className="mx-auto w-full max-w-6xl px-5 pb-10 sm:px-8 sm:pb-12">
+      <div className="sticky top-0 z-10 -mx-5 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_92%,transparent)] px-5 py-4 backdrop-blur-md sm:-mx-8 sm:px-8 sm:py-5">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="eyebrow">Dashboard</p>
+          <p className="truncate font-display text-lg font-semibold tracking-tight text-[var(--ink)] sm:text-xl">
+            Olá, {nomeAdmin.split(" ")[0]}
+          </p>
+        </div>
       </div>
 
       <PeriodoFiltros
@@ -121,8 +91,6 @@ export function AdminDashboard({
         }
       />
 
-      <CardsTotais totais={totais} />
-
       <section className="mt-6">
         <h2 className="font-display text-lg font-semibold tracking-tight text-[var(--ink)]">
           Por funcionário
@@ -136,11 +104,11 @@ export function AdminDashboard({
             Nenhum funcionário cadastrado ainda.
           </p>
         ) : (
-          <div className="mt-4 grid gap-4 sm:grid-cols-2 xl:grid-cols-3">
+          <ul className="mt-4 flex flex-col gap-3">
             {cardsFuncionarios.map(({ funcionario, totais: t }) => (
-              <article
+              <li
                 key={funcionario.id}
-                className="surface animate-enter-delayed flex flex-col p-5"
+                className="surface animate-enter-delayed p-4"
               >
                 <div className="flex items-start justify-between gap-3">
                   <div className="min-w-0">
@@ -161,49 +129,12 @@ export function AdminDashboard({
                     Filtrar
                   </button>
                 </div>
-
-                <div className="mt-4 grid grid-cols-2 gap-2">
-                  <CardStat
-                    compacto
-                    titulo="Concluídos"
-                    quantidade={t.concluido}
-                    valorMonetario={t.valorConcluido}
-                    tom="emerald"
-                  />
-                  <CardStat
-                    compacto
-                    titulo="Pendentes"
-                    quantidade={t.pendente}
-                    valorMonetario={t.valorPendente}
-                    tom="amber"
-                  />
-                  <CardStat
-                    compacto
-                    titulo="Cancelados"
-                    quantidade={t.cancelado}
-                    valorMonetario={t.valorCancelado}
-                    tom="rose"
-                  />
-                  <CardStat
-                    compacto
-                    titulo="Total"
-                    quantidade={t.total}
-                    valorMonetario={t.valorTotal}
-                    tom="ink"
-                  />
-                </div>
-              </article>
+                <QuatroInfos totais={t} tamanho="compacto" />
+              </li>
             ))}
-          </div>
+          </ul>
         )}
       </section>
-
-      <SecaoGrafico
-        pontos={pontosGrafico}
-        seriesAtivas={seriesAtivas}
-        periodo={periodo}
-        onToggleSerie={toggleSerie}
-      />
     </main>
   );
 }

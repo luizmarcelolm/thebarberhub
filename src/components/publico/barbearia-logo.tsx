@@ -6,6 +6,8 @@ type BarbeariaLogoProps = {
   moldura?: number | null;
   className?: string;
   imgClassName?: string;
+  /** Menor no celular (ex.: cabeçalho fixo do painel). */
+  compacto?: boolean;
 };
 
 /** Logo com moldura clara opcional (ajuda logos escuras no fundo escuro). */
@@ -14,6 +16,7 @@ export function BarbeariaLogo({
   logoUrl,
   moldura,
   className = "",
+  compacto = false,
   imgClassName = "h-auto max-h-40 w-auto max-w-[min(100%,380px)] object-contain drop-shadow-sm sm:max-h-44",
 }: BarbeariaLogoProps) {
   const opacidade = normalizarLogoMoldura(moldura);
@@ -21,7 +24,9 @@ export function BarbeariaLogo({
   if (!logoUrl) {
     return (
       <div
-        className={`flex size-16 items-center justify-center rounded-2xl font-display text-2xl font-semibold text-[var(--on-accent)] sm:size-[4.5rem] ${className}`}
+        className={`flex items-center justify-center rounded-2xl font-display font-semibold text-[var(--on-accent)] sm:size-[4.5rem] sm:text-2xl ${
+          compacto ? "size-10 text-lg" : "size-16 text-2xl"
+        } ${className}`}
         style={{ background: "var(--accent)" }}
       >
         {nome.slice(0, 1).toUpperCase()}

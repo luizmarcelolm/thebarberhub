@@ -38,6 +38,8 @@ type HomeAbasProps = {
   /** Rótulo da aba "sobre" (ex.: Profissional). */
   labelSobre?: string;
   abaInicial?: AbaId;
+  /** Conteúdo fixo acima das abas (ex.: logo). No celular, cabeçalho e abas ficam presos no topo. */
+  cabecalho?: ReactNode;
 };
 
 const ABAS_TODAS: { id: AbaId; label: string }[] = [
@@ -55,6 +57,7 @@ export function HomeAbas({
   abasVisiveis,
   labelSobre = "Sobre",
   abaInicial = "sobre",
+  cabecalho,
 }: HomeAbasProps) {
   const abas = ABAS_TODAS.filter((item) => {
     if (abasVisiveis && !abasVisiveis.includes(item.id)) return false;
@@ -70,9 +73,25 @@ export function HomeAbas({
   const [aba, setAba] = useState<AbaId>(inicial);
 
   return (
-    <div className="mx-auto mt-6 w-full max-w-6xl sm:mt-8">
+    <div
+      className={`mx-auto w-full max-w-6xl ${cabecalho ? "" : "mt-6 sm:mt-8"}`}
+    >
       <div
-        className="flex flex-wrap items-center justify-center gap-2 border-b border-[var(--line)] pb-3"
+        className={
+          cabecalho
+            ? "max-lg:sticky max-lg:top-0 max-lg:z-10 max-lg:-mx-3 max-lg:border-b max-lg:border-[var(--line)] max-lg:bg-[color-mix(in_srgb,var(--paper-elevated)_92%,transparent)] max-lg:px-3 max-lg:backdrop-blur-md sm:max-lg:-mx-4 sm:max-lg:px-4"
+            : undefined
+        }
+      >
+        {cabecalho ? (
+          <div className="flex w-full justify-center pt-2 lg:pt-0">
+            {cabecalho}
+          </div>
+        ) : null}
+      <div
+        className={`flex flex-nowrap items-center justify-center gap-1.5 border-b border-[var(--line)] pb-3 sm:flex-wrap sm:gap-2 ${
+          cabecalho ? "mt-2 max-lg:border-b-0 max-lg:pb-2 lg:mt-6" : ""
+        }`}
         role="tablist"
         aria-label="Seções"
       >
@@ -85,7 +104,7 @@ export function HomeAbas({
               role="tab"
               aria-selected={ativo}
               onClick={() => setAba(item.id)}
-              className={`rounded-full px-5 py-2.5 text-xs font-semibold uppercase tracking-[0.14em] transition ${
+              className={`min-w-0 flex-1 truncate rounded-full px-2 py-2 text-[11px] font-semibold uppercase tracking-[0.06em] transition sm:flex-none sm:px-5 sm:py-2.5 sm:text-xs sm:tracking-[0.14em] ${
                 ativo
                   ? "text-[var(--on-accent)]"
                   : "border border-[var(--line)] text-[var(--ink)] hover:border-[color-mix(in_srgb,var(--accent)_50%,var(--line))]"
@@ -96,6 +115,7 @@ export function HomeAbas({
             </button>
           );
         })}
+      </div>
       </div>
 
       <div className="mt-6" role="tabpanel">
