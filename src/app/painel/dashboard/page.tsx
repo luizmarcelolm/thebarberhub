@@ -83,13 +83,9 @@ export default async function DashboardPage({
     aba === "barbearias" || aba === "faturamento" ? aba : "convites";
 
   return (
-    <main className="mx-auto max-w-5xl px-5 py-8 sm:px-6 sm:py-10">
-      <div className="animate-enter">
-        <p className="eyebrow">Plataforma</p>
-        <h1 className="page-title mt-2">Olá, {usuario.nome.split(" ")[0]}</h1>
-      </div>
-
+    <main className="mx-auto max-w-5xl px-5 pb-8 sm:px-6 sm:pb-10">
       <DashboardAbas
+        saudacao={`Olá, ${usuario.nome.split(" ")[0]}`}
         barbearias={barbearias}
         agendamentos={agendamentos}
         historicoPagamentos={historicoPagamentos}

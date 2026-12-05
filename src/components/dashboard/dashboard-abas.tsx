@@ -14,6 +14,7 @@ type DashboardAbasProps = {
   agendamentos: Agendamento[];
   historicoPagamentos: HistoricoPagamento[];
   abaInicial?: AbaDashboard;
+  saudacao: string;
 };
 
 export function DashboardAbas({
@@ -21,6 +22,7 @@ export function DashboardAbas({
   agendamentos,
   historicoPagamentos,
   abaInicial = "convites",
+  saudacao,
 }: DashboardAbasProps) {
   const [aba, setAba] = useState<AbaDashboard>(abaInicial);
 
@@ -31,28 +33,32 @@ export function DashboardAbas({
   ];
 
   return (
-    <div className="mt-6">
-      <div
-        className="sticky top-0 z-10 -mx-5 flex border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_92%,transparent)] px-5 backdrop-blur-md sm:-mx-6 sm:px-6"
-        role="tablist"
-        aria-label="Dashboard"
-      >
-        {abas.map((item) => (
-          <button
-            key={item.id}
-            type="button"
-            role="tab"
-            aria-selected={aba === item.id}
-            onClick={() => setAba(item.id)}
-            className={`-mb-px flex-1 border-b-2 px-3 py-2.5 text-sm font-semibold transition sm:flex-none sm:px-5 ${
-              aba === item.id
-                ? "border-[var(--accent)] text-[var(--ink)]"
-                : "border-transparent text-[var(--muted)] hover:text-[var(--ink-soft)]"
-            }`}
-          >
-            {item.label}
-          </button>
-        ))}
+    <div>
+      <div className="sticky top-0 z-10 -mx-5 border-b border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_92%,transparent)] px-5 pt-6 backdrop-blur-md sm:-mx-6 sm:px-6 sm:pt-8">
+        <div className="flex items-baseline justify-between gap-3">
+          <p className="eyebrow">Plataforma</p>
+          <p className="truncate font-display text-lg font-semibold tracking-tight text-[var(--ink)] sm:text-xl">
+            {saudacao}
+          </p>
+        </div>
+        <div className="mt-3 flex" role="tablist" aria-label="Dashboard">
+          {abas.map((item) => (
+            <button
+              key={item.id}
+              type="button"
+              role="tab"
+              aria-selected={aba === item.id}
+              onClick={() => setAba(item.id)}
+              className={`-mb-px flex-1 border-b-2 px-3 py-2.5 text-sm font-semibold transition sm:flex-none sm:px-5 ${
+                aba === item.id
+                  ? "border-[var(--accent)] text-[var(--ink)]"
+                  : "border-transparent text-[var(--muted)] hover:text-[var(--ink-soft)]"
+              }`}
+            >
+              {item.label}
+            </button>
+          ))}
+        </div>
       </div>
 
       {aba === "faturamento" ? (
