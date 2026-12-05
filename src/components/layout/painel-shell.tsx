@@ -305,6 +305,7 @@ export function PainelShell({
 
   const navBarra: NavItem[] = barraAgrupada
     ? [
+        { href: "/painel/home", label: "Home", icon: "home" },
         modoLoja
           ? {
               href: "/painel/faturamento",
@@ -316,7 +317,6 @@ export function PainelShell({
               label: "Dashboard",
               icon: "dashboard",
             },
-        { href: "/painel/home", label: "Home", icon: "home" },
         {
           href: "/painel/servicos",
           label: "Serviços",
@@ -332,9 +332,9 @@ export function PainelShell({
       ]
     : isFuncionario
     ? [
+        { href: "/painel/home", label: "Home", icon: "home" },
         { href: "/painel/dashboard", label: "Dashboard", icon: "dashboard" },
         { href: "/painel/agenda", label: "Agenda", icon: "agenda" },
-        { href: "/painel/home", label: "Home", icon: "home" },
         { href: "/painel/equipe", label: "Equipe", icon: "equipe" },
         { href: "/painel/configuracoes/adm", label: "Perfil", icon: "config" },
       ]
