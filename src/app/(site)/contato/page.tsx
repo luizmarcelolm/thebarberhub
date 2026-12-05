@@ -9,7 +9,7 @@ export default function ContatoPage() {
       </div>
       <div className="site-page-veil" aria-hidden />
 
-      <div className="site-conteudo relative z-10 mx-auto max-w-3xl px-6 pb-24 pt-48 sm:pt-52">
+      <div className="site-conteudo relative z-10 mx-auto max-w-3xl px-6 pb-20 pt-36 sm:pb-24 sm:pt-52">
         <p className="site-kicker animate-enter">Contato</p>
         <h1 className="site-section-title animate-enter mt-4">
           Vamos falar do seu plano

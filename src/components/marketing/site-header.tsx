@@ -2,7 +2,6 @@
 
 import Link from "next/link";
 import { usePathname } from "next/navigation";
-import { useState } from "react";
 import { BrandLogo } from "@/components/marketing/brand-logo";
 
 const nav = [
@@ -13,7 +12,6 @@ const nav = [
 
 export function SiteHeader() {
   const pathname = usePathname();
-  const [aberto, setAberto] = useState(false);
 
   return (
     <header className="absolute inset-x-0 top-0 z-30">
@@ -47,33 +45,8 @@ export function SiteHeader() {
         {/* Espaço simétrico à logo, para o menu ficar no centro */}
         <div className="invisible hidden w-[168px] shrink-0 sm:w-[200px] md:block lg:w-[220px]" aria-hidden />
 
-        <button
-          type="button"
-          className="relative z-10 flex h-11 w-11 items-center justify-center text-white md:hidden"
-          aria-label={aberto ? "Fechar menu" : "Abrir menu"}
-          aria-expanded={aberto}
-          onClick={() => setAberto((v) => !v)}
-        >
-          <span className="text-xl">{aberto ? "✕" : "☰"}</span>
-        </button>
       </div>
 
-      {aberto ? (
-        <div className="border-t border-white/10 bg-black/90 px-5 py-5 backdrop-blur-md md:hidden">
-          <nav className="flex flex-col gap-4">
-            {nav.map((item) => (
-              <Link
-                key={item.href}
-                href={item.href}
-                onClick={() => setAberto(false)}
-                className="text-base font-semibold uppercase tracking-[0.16em] text-white"
-              >
-                {item.label}
-              </Link>
-            ))}
-          </nav>
-        </div>
-      ) : null}
     </header>
   );
 }

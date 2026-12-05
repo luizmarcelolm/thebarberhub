@@ -17,19 +17,19 @@ export default function HomePage() {
         </div>
         <div className="site-hero-veil" aria-hidden />
 
-        <div className="site-conteudo relative z-10 mx-auto max-w-5xl px-6 pb-24 pt-44 text-center sm:pt-52">
+        <div className="site-conteudo relative z-10 mx-auto max-w-5xl px-6 pb-20 pt-28 text-center sm:pb-24 sm:pt-52">
           <p className="site-kicker animate-enter">The Barber Hub</p>
-          <h1 className="site-hero-title animate-enter mt-6">
+          <h1 className="site-hero-title animate-enter mt-4 sm:mt-6">
             Sua barbearia no digital,{" "}
             <span className="text-[var(--site-gold)]">
               com a presença de um clássico
             </span>
           </h1>
-          <p className="site-lead mx-auto mt-8 max-w-2xl animate-enter-delayed">
+          <p className="site-lead mx-auto mt-5 max-w-2xl animate-enter-delayed sm:mt-8">
             Organize sua barbearia, a equipe e a identidade do negócio em um só
             lugar — simples, elegante e feito para quem vive do ofício.
           </p>
-          <div className="mt-10 flex flex-wrap items-center justify-center gap-3 animate-enter-delayed">
+          <div className="mt-6 flex flex-wrap items-center justify-center gap-3 animate-enter-delayed sm:mt-10">
             <Link href="/contato" className="site-btn-gold">
               Fale conosco
             </Link>
