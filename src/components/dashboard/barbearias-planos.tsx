@@ -48,19 +48,14 @@ export function BarbeariasPlanos({ barbearias }: { barbearias: Barbearia[] }) {
   if (selecionadaId) {
     return (
       <div className="space-y-5">
-        <div className="surface flex flex-wrap items-center justify-between gap-3 p-4">
-          <p className="muted text-sm">
-            Ver e editar equipe, agenda, serviços e tema desta barbearia.
-          </p>
-          <button
-            type="button"
-            className="btn-primary"
-            disabled={pending}
-            onClick={() => gerenciar(selecionadaId)}
-          >
-            {pending ? "Abrindo…" : "Gerenciar barbearia"}
-          </button>
-        </div>
+        <button
+          type="button"
+          className="btn-primary w-full"
+          disabled={pending}
+          onClick={() => gerenciar(selecionadaId)}
+        >
+          {pending ? "Abrindo…" : "Ver e editar a barbearia"}
+        </button>
         {erro ? <p className="text-sm text-[var(--danger)]">{erro}</p> : null}
         <PlanoBarbearias
           barbearias={barbearias}
