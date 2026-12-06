@@ -20,6 +20,7 @@ import {
   formatarHoraAgendamento,
   labelStatusAgendamento,
 } from "@/lib/agendamentos-format";
+import { CampoData } from "@/components/ui/campo-data";
 import type { Agendamento, Servico, StatusAgendamento } from "@/lib/types";
 
 const initial: AgendaFormState = { error: null, ok: false };
@@ -164,12 +165,14 @@ export function AgendaManager({
   return (
     <div>
       <div>
-        <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
-          Agenda
-        </h1>
-        {!temFiltroFuncionario ? (
-          <p className="muted mt-1 text-sm">{membroNome}</p>
-        ) : null}
+        <div className="flex items-baseline justify-between gap-3">
+          <h1 className="font-display text-2xl font-semibold tracking-tight text-[var(--ink)] sm:text-3xl">
+            Agenda
+          </h1>
+          {!temFiltroFuncionario ? (
+            <p className="muted truncate text-sm">{membroNome}</p>
+          ) : null}
+        </div>
         {somenteLeitura ? (
           <p className="mt-2 text-sm text-amber-300">
             Modo visualização — só o funcionário pode alterar a própria agenda.
@@ -220,12 +223,10 @@ export function AgendaManager({
           <label className="label" htmlFor="filtro-data">
             Data
           </label>
-          <input
+          <CampoData
             id="filtro-data"
-            type="date"
-            className="input-field"
             value={filtroData}
-            onChange={(e) => setFiltroData(e.target.value)}
+            onChange={setFiltroData}
           />
           {filtroData ? (
             <button
@@ -239,8 +240,8 @@ export function AgendaManager({
         </div>
       </div>
 
-      <div className="mt-6 grid gap-6 lg:grid-cols-2 lg:items-stretch">
-        <div className="surface flex h-[min(36rem,75vh)] flex-col p-4 sm:p-5">
+      <div className="mt-6 grid gap-6 lg:grid-cols-2 lg:items-start">
+        <div className="surface flex flex-col p-4 sm:p-5">
           <div className="mb-4 flex shrink-0 items-center justify-between gap-2">
             <button
               type="button"
@@ -273,7 +274,7 @@ export function AgendaManager({
             ))}
           </div>
 
-          <div className="mt-1 grid min-h-0 flex-1 grid-cols-7 gap-1 content-start">
+          <div className="mt-1 grid grid-cols-7 gap-1 content-start">
             {celulas.map((c, i) => {
               if (c.dia == null || !c.chave) {
                 return <div key={`e-${i}`} className="min-h-9" />;
@@ -330,7 +331,7 @@ export function AgendaManager({
           ) : null}
         </div>
 
-        <div className="surface flex h-[min(36rem,75vh)] flex-col overflow-hidden p-4 sm:p-5">
+        <div className="surface flex max-h-[min(36rem,75vh)] flex-col overflow-hidden p-4 sm:p-5">
           <h2 className="shrink-0 text-sm font-semibold uppercase tracking-[0.12em] text-[var(--ink-soft)]">
             {buscando
               ? "Resultados da busca"
@@ -411,10 +412,10 @@ function AgendamentoCard({
   }
 
   const btnBase =
-    "rounded-full border px-3 py-1.5 text-xs font-semibold uppercase tracking-[0.1em] transition disabled:opacity-50";
+    "min-w-0 flex-1 rounded-full border px-0.5 py-1.5 text-[10px] font-semibold uppercase tracking-[0.02em] transition disabled:opacity-50 sm:px-3 sm:text-xs sm:tracking-[0.1em]";
 
   return (
-    <li className="rounded-xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_55%,transparent)] p-4">
+    <li className="rounded-xl border border-[var(--line)] bg-[color-mix(in_srgb,var(--paper-elevated)_55%,transparent)] p-3 sm:p-4">
       <div className="flex flex-wrap items-start justify-between gap-2">
         <div className="min-w-0">
           <p className="font-display text-base font-semibold text-[var(--ink)]">
@@ -439,7 +440,7 @@ function AgendamentoCard({
       </div>
 
       {!somenteLeitura ? (
-        <div className="mt-3 flex flex-wrap gap-2">
+        <div className="mt-3 flex flex-nowrap gap-1.5 sm:gap-2">
           <button
             type="button"
             disabled={pending}
@@ -562,11 +563,9 @@ function ModalAgendamento({
               <label className="label" htmlFor="data">
                 Data
               </label>
-              <input
+              <CampoData
                 id="data"
                 name="data"
-                type="date"
-                className="input-field"
                 required
                 defaultValue={dataPadrao}
               />
